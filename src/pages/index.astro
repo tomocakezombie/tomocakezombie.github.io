@@ -44,9 +44,27 @@ const secretCommand = {
 const featuredProjects = projects.filter((project) => project.featured);
 // セキュリティクエスト：quest を書いた作品を、セキュリティ面の概要として出す（動画は「さくひん」のプレビューと重なるので出さない）
 // label がなければ作品名をそのまま出す
-const quests = projects.flatMap((project) =>
-  project.quest ? [{ ...project.quest, label: project.quest.label ?? project.title, slug: project.slug }] : [],
-);
+// 同じ name の quest は 1 つの項目にまとめる（Assist CTF 3rd / 4th など）。タグは重複を除いて統合し、リンクは作品ごとに出す
+type QuestItem = {
+  icon: string;
+  name: string;
+  label: string;
+  summary: string;
+  tags: string[];
+  links: { title: string; slug: string }[];
+};
+const quests: QuestItem[] = [];
+for (const project of projects) {
+  if (!project.quest) continue;
+  const link = { title: project.title, slug: project.slug };
+  const found = quests.find((quest) => quest.name === project.quest.name);
+  if (found) {
+    found.links.push(link);
+    found.tags = [...new Set([...found.tags, ...project.quest.tags])];
+  } else {
+    quests.push({ ...project.quest, label: project.quest.label ?? project.title, tags: [...project.quest.tags], links: [link] });
+  }
+}
 
 // GitHub の実績（build/fetch-github-stats.mjs がビルド時に取得した JSON）
 // 一度も取得できていない（fetchedAt が null）ときは出さない
@@ -319,9 +337,13 @@ const contacts = [
                     <li>{tag}</li>
                   ))}
                 </ul>
-                <p class="quest__more">
-                  <a href={`${pages.projects.route}${quest.slug}/`} aria-label={`${quest.label} を くわしく みる`}>くわしく みる</a>
-                </p>
+                {quest.links.map((link) => (
+                  <p class="quest__more">
+                    <a href={`${pages.projects.route}${link.slug}/`} aria-label={`${link.title} を くわしく みる`}>
+                      {quest.links.length > 1 ? `${link.title} を くわしく みる` : 'くわしく みる'}
+                    </a>
+                  </p>
+                ))}
               </div>
             </li>
           ))}

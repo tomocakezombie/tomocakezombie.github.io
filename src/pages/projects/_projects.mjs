@@ -212,16 +212,41 @@ Django を使った，ソフトウェア開発の練習として作りました�
       tags: ['CTFd構築', '作問', 'Web / binary / File'],
     },
   },
-  //   {
-  //   slug: 'socket-shooting',
-  //   title: 'ソケット通信シューティングゲーム',
-  //   description:
-  //     '山梨大学工学部コンピュータ理工学科2年後期の授業で制作した作品．互いに球を打ち出して先に5回命中した方が勝利．2つの端末でソケット通信を行い，命中判定はサーバー側のみで行うことで同期ズレを防いでいます．',
-  //   videoFile: 'shooting_demo.mp4',
-  //   tech: ['C言語'],
-  //   github: 'https://github.com/tomocakezombie/terminal-shooting-game',
-  //   demo: '',
-  // },
+  {
+    slug: 'assist-ctf-4th',
+    title: 'Assist CTF 4th',
+    description:
+`サークル Assist 向けの CTF 競技「Winter pair competition」のサーバー構築，問題作成，運営のすべてを担当しました．3rd に続いて CTFd で構築しています．
+
+競技は2025年11月5日 17:15〜19:15 の2時間で，ペアで参加する形式でした．ヒントを使いやすいように全体の配点を高めにしており，最大獲得ポイントは5600点（Welcome 問題の300点を含む）です．
+
+学内 LAN 用（https 接続のみ）とアシスト回線用（http 接続のみ）の2系統に分けて提供しました．接続方式の違いが，問題を解くうえで手がかりになる場合もあります．
+
+問題のジャンルは Welcome / Misc / UNIX / File / Web / Steganography などです．サーバーは外部に公開しておらず，問題の持ち出しも禁止していたため，画面の一部のみ紹介します．
+
+- ブラウザ上で遊べる RPG ゲームにフラグを隠した問題（ダンジョンを進んでフラグを探す．ゲーム自体も自作しました）
+- 顔文字だけで埋めつくされたファイルから探す問題
+- ZIP が何層にも入れ子になった問題
+- 認証プログラムを解析する password cracking 問題
+`,
+    videoFile: 'assist_ctf_4th_demo.mp4',
+    images: [
+      { file: 'assist-ctf-4th/assist_ctf_4th_1.webp', alt: '問題一覧の画面', caption: '問題一覧（Welcome / Misc / UNIX など）' },
+      { file: 'assist-ctf-4th/assist_ctf_4th_2.webp', alt: '問題「(・-・)」の画面', caption: '( ・ - ・ )（Misc・150点）' },
+      { file: 'assist-ctf-4th/assist_ctf_4th_3.webp', alt: 'ASSIST_RPG のゲーム画面', caption: 'ASSIST_RPG（レベル・HP・経験値つきのブラウザ RPG）' },
+      { file: 'assist-ctf-4th/assist_ctf_4th_4.webp', alt: '問題「password_cracking②」の画面', caption: 'password_cracking②（UNIX・300点）' },
+    ],
+    tech: ['CTFd'],
+    github: '',
+    demo: '',
+    quest: {
+      icon: 'flag',
+      name: 'なぞときの ダンジョンを つくれ',
+      label: 'CTF競技の運営',
+      summary: '楽しく端末保守のスキルを身につける CTF を，サーバー構築から問題作成まで担当しました．',
+      tags: ['CTFd構築', '作問', 'Web / binary / File', 'RPG自作'],
+    },
+  },
   //   {
   //   slug: 'socket-shooting',
   //   title: 'ソケット通信シューティングゲーム',
