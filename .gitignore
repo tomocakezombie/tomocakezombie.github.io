@@ -28,3 +28,5 @@ pnpm-debug.log*
 /書き出したデータ.zip
 /export.zip
 /apple_health_export/
+
+/local_html-main
