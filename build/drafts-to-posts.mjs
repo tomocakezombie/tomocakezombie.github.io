@@ -4,8 +4,9 @@
 // - ビルド（CI）では実行しない。drafts/ は git に載らないため、生成ファイルの方を git に載せる
 // - 書き方は drafts/README.md を参照
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseMarkdown } from '../src/components/markdown.mjs';
 
@@ -21,6 +22,70 @@ const splitList = (value) =>
     .split(/[,、]/)
     .map((item) => item.trim())
     .filter(Boolean);
+
+// ---- 画像のコピー -------------------------------------------------------
+// drafts/ 基準の相対パス（./ や img/ で始まる）で書いた画像を public/assets/img/blog/<slug>/ にコピーし、
+// src を公開パスに書き換える。公開名は ASCII だけの stem に内容の sha1 先頭 8 桁を付ける（同じ内容なら同じ名前）
+const imageExts = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg']);
+const isRelativeImage = (src) => src.startsWith('./') || src.startsWith('img/');
+
+const publicImageName = (sourcePath, content) => {
+  const ext = extname(sourcePath).toLowerCase();
+  const stem =
+    basename(sourcePath, extname(sourcePath))
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/-{2,}/g, '-')
+      .replace(/^[-_]+|[-_]+$/g, '') || 'img';
+  const hash = createHash('sha1').update(content).digest('hex').slice(0, 8);
+  return `${stem}-${hash}${ext}`;
+};
+
+// blocks（引用の中などの入れ子も含む）から画像ブロックを全部集める
+const collectImages = (value, found = []) => {
+  if (Array.isArray(value)) {
+    for (const item of value) collectImages(item, found);
+  } else if (value && typeof value === 'object') {
+    if (value.type === 'image' && typeof value.src === 'string') found.push(value);
+    for (const child of Object.values(value)) collectImages(child, found);
+  }
+  return found;
+};
+
+const copyImages = (blocks, slug, file) => {
+  const targetDir = join(root, 'public/assets/img/blog', slug);
+  const published = new Set();
+  for (const block of collectImages(blocks)) {
+    if (!isRelativeImage(block.src)) continue;
+    const sourcePath = resolve(draftsDir, block.src);
+    const rel = relative(draftsDir, sourcePath);
+    if (!rel || rel.startsWith(`..${sep}`) || rel === '..' || isAbsolute(rel)) {
+      warn(file, `drafts/ の外を指す画像はコピーしません: ${block.src}`);
+      continue;
+    }
+    if (!imageExts.has(extname(sourcePath).toLowerCase())) {
+      warn(file, `画像として扱えない拡張子です（png/jpg/jpeg/gif/webp/svg のみ）: ${block.src}`);
+      continue;
+    }
+    if (!existsSync(sourcePath) || !statSync(sourcePath).isFile()) {
+      warn(file, `画像ファイルが見つかりません: ${block.src}`);
+      continue;
+    }
+    const content = readFileSync(sourcePath);
+    const name = publicImageName(sourcePath, content);
+    const targetPath = join(targetDir, name);
+    // 名前に内容のハッシュが入っているので、同名ファイルがあれば中身を比べてから上書きを省く
+    if (!existsSync(targetPath) || !readFileSync(targetPath).equals(content)) {
+      mkdirSync(targetDir, { recursive: true });
+      copyFileSync(sourcePath, targetPath);
+    }
+    block.src = `/assets/img/blog/${slug}/${name}`;
+    published.add(name);
+  }
+  if (published.size) {
+    console.log(`  画像 ${published.size} 枚を public/assets/img/blog/${slug}/ にコピー（${file}）`);
+  }
+};
 
 // ---- front matter -------------------------------------------------------
 const parseFrontMatter = (text, file) => {
@@ -61,6 +126,7 @@ const buildPost = (meta, body, file) => {
   }
 
   const blocks = parseMarkdown(body, (message) => warn(file, message));
+  copyImages(blocks, meta.slug, file);
 
   // 最初の見出し（## 問1 など）より前に書いた部分は、記事の概要として別枠に表示する
   let introEnd = 0;

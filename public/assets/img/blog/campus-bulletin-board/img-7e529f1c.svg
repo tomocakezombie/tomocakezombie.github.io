@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" width="760" height="340" role="img" aria-label="1分あたりの投稿数の推移。01:21から01:27にかけて毎分約6万件に達した。">
+<style>text{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;fill:#52514e}.t{font-size:12px}.p{fill:#0b0b0b;font-size:13px}</style>
+<rect width="760" height="340" fill="#fcfcfb"/>
+<line x1="64" x2="736" y1="288.0" y2="288.0" stroke="#e3e2de" stroke-width="1"/>
+<text class="t" x="56" y="292.0" text-anchor="end">0</text>
+<line x1="64" x2="736" y1="212.6" y2="212.6" stroke="#e3e2de" stroke-width="1"/>
+<text class="t" x="56" y="216.6" text-anchor="end">2万</text>
+<line x1="64" x2="736" y1="137.1" y2="137.1" stroke="#e3e2de" stroke-width="1"/>
+<text class="t" x="56" y="141.1" text-anchor="end">4万</text>
+<line x1="64" x2="736" y1="61.7" y2="61.7" stroke="#e3e2de" stroke-width="1"/>
+<text class="t" x="56" y="65.7" text-anchor="end">6万</text>
+<line x1="150.2" x2="150.2" y1="288.0" y2="292.0" stroke="#8a8984"/>
+<text class="t" x="150.2" y="306.0" text-anchor="middle">01:00</text>
+<line x1="322.5" x2="322.5" y1="288.0" y2="292.0" stroke="#8a8984"/>
+<text class="t" x="322.5" y="306.0" text-anchor="middle">01:10</text>
+<line x1="494.8" x2="494.8" y1="288.0" y2="292.0" stroke="#8a8984"/>
+<text class="t" x="494.8" y="306.0" text-anchor="middle">01:20</text>
+<line x1="667.1" x2="667.1" y1="288.0" y2="292.0" stroke="#8a8984"/>
+<text class="t" x="667.1" y="306.0" text-anchor="middle">01:30</text>
+<polygon points="64.0,288.0 64.0,288.0 81.2,288.0 98.5,288.0 115.7,288.0 132.9,288.0 150.2,288.0 167.4,288.0 184.6,288.0 201.8,288.0 219.1,288.0 236.3,284.2 253.5,181.7 270.8,97.2 288.0,285.2 305.2,288.0 322.5,288.0 339.7,116.8 356.9,39.0 374.2,53.8 391.4,43.4 408.6,67.9 425.8,83.6 443.1,95.0 460.3,55.7 477.5,47.9 494.8,47.9 512.0,141.1 529.2,46.9 546.5,47.4 563.7,47.3 580.9,60.7 598.2,48.8 615.4,47.3 632.6,266.6 649.8,272.5 667.1,276.3 684.3,279.6 701.5,282.7 718.8,288.0 736.0,288.0 736.0,288.0" fill="#2a78d6" fill-opacity="0.14"/>
+<polyline points="64.0,288.0 81.2,288.0 98.5,288.0 115.7,288.0 132.9,288.0 150.2,288.0 167.4,288.0 184.6,288.0 201.8,288.0 219.1,288.0 236.3,284.2 253.5,181.7 270.8,97.2 288.0,285.2 305.2,288.0 322.5,288.0 339.7,116.8 356.9,39.0 374.2,53.8 391.4,43.4 408.6,67.9 425.8,83.6 443.1,95.0 460.3,55.7 477.5,47.9 494.8,47.9 512.0,141.1 529.2,46.9 546.5,47.4 563.7,47.3 580.9,60.7 598.2,48.8 615.4,47.3 632.6,266.6 649.8,272.5 667.1,276.3 684.3,279.6 701.5,282.7 718.8,288.0 736.0,288.0" fill="none" stroke="#2a78d6" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="356.9" cy="39.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<text class="p" x="346.9" y="37.0" text-anchor="end">01:12 約6.6万件/分</text>
+<text class="t" x="64" y="16">投稿数（件／分）</text>
+<text class="t" x="736" y="332" text-anchor="end">2025-05-22（時:分）</text>
+</svg>
