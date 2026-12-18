@@ -90,4 +90,4 @@ npm run stylelint
 ## ライセンス・クレジット
 
 - フォント PixelMplus は M+ FONT LICENSE に従って再配布しています。ライセンス文は `public/assets/fonts/` に含まれています。
-- 上記以外の文章・画像・作品は tomocakezombie が制作したものです。
+- 上記以外の文章・画像・作品は tomocakezombie が制作したものです．
