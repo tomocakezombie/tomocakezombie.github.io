@@ -1,0 +1,13 @@
+# 静的ファイルに付けるレスポンスヘッダー（Worker が返すレスポンスには適用されない）
+
+/*
+  # 開発中は検索エンジンに載せない（正式公開のときに外す）
+  X-Robots-Tag: noindex
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+
+# Astro がビルドしたファイルは名前に内容のハッシュを含むので、長くキャッシュしてよい
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

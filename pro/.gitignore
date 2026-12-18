@@ -1,0 +1,17 @@
+# ビルド結果（@astrojs/cloudflare v15 は .cloudflare/output/ に出力する）
+dist/
+.cloudflare/
+# Astro が生成する型
+.astro/
+# 依存パッケージ
+node_modules/
+# Cloudflare のローカル開発で作られるファイル
+.wrangler/
+.cf/
+# ローカル用の秘密情報（cf dev / cf deploy --secrets-file で使う）
+.dev.vars*
+.secrets*
+.env
+.env.*
+# macOS
+.DS_Store
