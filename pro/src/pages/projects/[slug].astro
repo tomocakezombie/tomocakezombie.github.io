@@ -1,0 +1,224 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DemoVideo from '../../components/DemoVideo.astro';
+import Description from '../../components/Description.astro';
+import PostList from '../../components/PostList.astro';
+import { categoryLabel, projects, type Project } from '../../lib/projects';
+
+export const getStaticPaths = (() =>
+  projects.map((project, index) => ({
+    params: { slug: project.slug },
+    props: { project, previous: projects[index - 1], next: projects[index + 1] },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  project: Project;
+  previous: Project | undefined;
+  next: Project | undefined;
+}
+
+const { project, previous, next } = Astro.props;
+
+const facts = [
+  { label: '形態', value: project.context },
+  { label: '分類', value: project.categories.map(categoryLabel).join(' · ') },
+  { label: '技術', value: project.tech.join(' · ') },
+].filter((fact) => fact.value);
+
+const links = [
+  { label: 'GitHub', href: project.github },
+  { label: 'デモ', href: project.demo },
+].filter((link) => link.href);
+---
+
+<BaseLayout title={project.title} description={project.summary} current="projects">
+  <nav class="breadcrumb muted" aria-label="パンくずリスト">
+    <ol>
+      <li><a href="/projects/">作品</a></li>
+      <li aria-current="page">{project.title}</li>
+    </ol>
+  </nav>
+
+  <h1 class="page-title">{project.title}</h1>
+  <p class="lead">{project.summary}</p>
+
+  <dl class="facts">
+    {
+      facts.map((fact) => (
+        <div>
+          <dt class="mono muted">{fact.label}</dt>
+          <dd>{fact.value}</dd>
+        </div>
+      ))
+    }
+    {
+      links.length > 0 && (
+        <div>
+          <dt class="mono muted">リンク</dt>
+          <dd>
+            {links.map((link, index) => [index > 0 && ' · ', <a href={link.href}>{link.label} ↗</a>])}
+          </dd>
+        </div>
+      )
+    }
+  </dl>
+
+  {
+    project.videoUrl ? (
+      <DemoVideo title={project.title} videoUrl={project.videoUrl} poster={project.thumbnail} posterAlt={project.thumbnailAlt} />
+    ) : (
+      project.thumbnail && (
+        <Image class="still" src={project.thumbnail} alt={project.thumbnailAlt} sizes="(min-width: 1120px) 1056px, 100vw" loading="eager" />
+      )
+    )
+  }
+
+  <section class="section" aria-labelledby="overview-title">
+    <h2 id="overview-title" class="section-title">概要</h2>
+    <Description blocks={project.description} />
+  </section>
+
+  {
+    project.screenshots.length > 0 && (
+      <section class="section" aria-labelledby="shots-title">
+        <h2 id="shots-title" class="section-title">スクリーンショット</h2>
+        <ul class="shots">
+          {project.screenshots.map((shot) => (
+            <li>
+              <figure>
+                <a href={shot.image.src}>
+                  <Image
+                    src={shot.image}
+                    alt={shot.alt}
+                    widths={[480, 960].filter((width) => width <= shot.image.width)}
+                    sizes="(min-width: 1120px) 520px, (min-width: 720px) 45vw, 100vw"
+                  />
+                </a>
+                {shot.caption && <figcaption class="muted">{shot.caption}</figcaption>}
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    project.relatedPosts.length > 0 && (
+      <section class="section" aria-labelledby="related-title">
+        <h2 id="related-title" class="section-title">関連する記事</h2>
+        <PostList posts={project.relatedPosts} />
+      </section>
+    )
+  }
+
+  <nav class="pager section" aria-label="前後の作品">
+    {
+      previous ? (
+        <a href={`/projects/${previous.slug}/`} rel="prev">
+          <span class="mono muted">← 前の作品</span>
+          {previous.title}
+        </a>
+      ) : (
+        <span />
+      )
+    }
+    {
+      next && (
+        <a class="pager__next" href={`/projects/${next.slug}/`} rel="next">
+          <span class="mono muted">次の作品 →</span>
+          {next.title}
+        </a>
+      )
+    }
+  </nav>
+</BaseLayout>
+
+<style>
+  .breadcrumb {
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  .breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .breadcrumb li + li::before {
+    content: '/';
+    margin-inline: 12px;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 56px;
+    margin: 32px 0 0;
+  }
+
+  .facts dt {
+    font-size: 12px;
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .still {
+    width: 100%;
+    margin-top: 48px;
+    border: 1px solid var(--line);
+  }
+
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 40px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .shots figure {
+    margin: 0;
+  }
+
+  .shots img {
+    width: 100%;
+    border: 1px solid var(--line);
+  }
+
+  .shots figcaption {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 24px;
+    font-size: 15px;
+  }
+
+  .pager a {
+    text-decoration: none;
+  }
+
+  .pager span {
+    display: block;
+    font-size: 12px;
+  }
+
+  .pager__next {
+    margin-left: auto;
+    text-align: right;
+  }
+</style>

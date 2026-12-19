@@ -1,68 +1,173 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { projects, GAME_SITE } from '../lib/legacy-content';
+import ProjectCard from '../components/ProjectCard.astro';
+import PostList from '../components/PostList.astro';
+import { contactLinks, profile } from '../data/profile';
+import { TOP_PICKS } from '../data/projects-meta';
+import { highlights, posts, gameUrl } from '../lib/legacy-content';
+import { projects } from '../lib/projects';
+
+const picks = TOP_PICKS.flatMap((slug) => projects.filter((project) => project.slug === slug));
+const latestPosts = posts.slice(0, 3);
 ---
 
 <BaseLayout>
-  <section class="intro">
-    <h1>tomocakezombie</h1>
-    <p>
-      山梨大学 工学部 コンピュータ理工学科の学生です。<br />
-      このページは通常版ポートフォリオの準備中のページです。
-    </p>
-  </section>
-
-  <section aria-labelledby="projects-heading">
-    <h2 id="projects-heading">作品</h2>
-    <ul class="project-list">
+  <section class="hero">
+    <p class="hero__affiliation mono muted">{profile.affiliation}</p>
+    <h1 class="hero__title">
+      {profile.headline.map((line, index) => (index === 0 ? line : [<br />, line]))}
+    </h1>
+    <p class="hero__intro muted">{profile.intro}</p>
+    <ul class="hero__links">
       {
-        projects.map((project) => (
+        contactLinks.map((link) => (
           <li>
-            <a href={new URL(`/projects/${project.slug}/`, GAME_SITE).href}>{project.title}</a>
-            {project.tech.length > 0 && <span class="project-list__tech">{project.tech.join(' / ')}</span>}
+            <a href={link.href}>{link.label}</a>
           </li>
         ))
       }
     </ul>
-    <p class="note">作品の詳細ページは、今はゲーム版にリンクしています。</p>
+  </section>
+
+  <section class="highlights" aria-labelledby="highlights-title">
+    <h2 id="highlights-title" class="highlights__title muted">ハイライト</h2>
+    <ul>
+      {
+        highlights.map((item) => (
+          <li>
+            <p class="highlights__year mono muted">{item.year}</p>
+            <p class="highlights__result">{item.result}</p>
+            <p class="highlights__name">{item.name}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="highlights__more"><a href={gameUrl('/achievements/')}>実績をすべて見る（ゲーム版）↗</a></p>
+  </section>
+
+  <section class="section-rule" aria-labelledby="works-title">
+    <div class="section-head">
+      <h2 id="works-title" class="section-title">作品</h2>
+      <a href="/projects/">すべての作品（{projects.length}）→</a>
+    </div>
+    <ul class="works">
+      {
+        picks.map((project) => (
+          <li>
+            <ProjectCard
+              project={project}
+              headingLevel="h3"
+              large
+              sizes="(min-width: 1120px) 520px, (min-width: 940px) 45vw, 100vw"
+            />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section-rule" aria-labelledby="blog-title">
+    <div class="section-head">
+      <h2 id="blog-title" class="section-title">ブログ</h2>
+      <a href={gameUrl('/blog/')}>すべての記事（ゲーム版）↗</a>
+    </div>
+    <PostList posts={latestPosts} />
   </section>
 </BaseLayout>
 
 <style>
-  .intro {
-    padding-block: 2rem 3rem;
+  .hero {
+    padding-block: clamp(32px, 6vw, 72px) clamp(64px, 10vw, 112px);
   }
 
-  h1 {
-    font-size: clamp(2rem, 6vw, 3rem);
-    line-height: 1.2;
-    margin: 0 0 1rem;
+  .hero__affiliation {
+    margin: 0 0 24px;
+    font-size: 13px;
   }
 
-  h2 {
-    font-size: 1.25rem;
-    margin: 0 0 1rem;
-  }
-
-  .project-list {
-    list-style: none;
+  .hero__title {
     margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--color-border);
+    font-size: clamp(32px, 6.4vw, 56px);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    /* 日本語の見出しを文節の途中で折り返さない（対応ブラウザのみ） */
+    word-break: auto-phrase;
   }
 
-  .project-list li {
+  .hero__intro {
+    margin: 32px 0 0;
+    max-width: 640px;
+    font-size: 17px;
+  }
+
+  .hero__links {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    padding-block: 0.75rem;
-    border-bottom: 1px solid var(--color-border);
+    gap: 12px 28px;
+    margin: 40px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
   }
 
-  .project-list__tech,
-  .note {
-    color: var(--color-muted);
-    font-size: 0.875rem;
+  .highlights,
+  .section-rule {
+    border-top: 1px solid var(--line);
+    padding-top: 48px;
+  }
+
+  .section-rule {
+    margin-top: var(--section-gap);
+  }
+
+  .highlights__title {
+    margin: 0 0 32px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .highlights ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: 40px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .highlights__year,
+  .highlights__name {
+    margin: 0;
+  }
+
+  .highlights__year {
+    font-size: 12px;
+  }
+
+  .highlights__result {
+    margin: 4px 0 8px;
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
+
+  .highlights__name {
+    font-size: 14px;
+  }
+
+  .highlights__more {
+    margin: 40px 0 0;
+    font-size: 14px;
+  }
+
+  .works {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+    gap: 56px 40px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 </style>

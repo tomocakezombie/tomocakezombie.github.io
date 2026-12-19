@@ -1,0 +1,40 @@
+---
+// 入れ子の箇条書き（子の箇条書きは自分自身で描画する）
+import Inline from './Inline.astro';
+import type { ListBlock } from '../lib/legacy-content';
+
+interface Props {
+  list: ListBlock;
+}
+
+const { list } = Astro.props;
+const Tag = list.ordered ? 'ol' : 'ul';
+---
+
+<Tag class="list">
+  {
+    list.items.map((item) =>
+      typeof item === 'string' ? (
+        <li>
+          <Inline text={item} />
+        </li>
+      ) : (
+        <li>
+          <Inline text={item.text} />
+          <Astro.self list={item.list} />
+        </li>
+      ),
+    )
+  }
+</Tag>
+
+<style>
+  .list {
+    margin: 0;
+    padding-left: 1.4em;
+  }
+
+  .list .list {
+    margin-top: 4px;
+  }
+</style>

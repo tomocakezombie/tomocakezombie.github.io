@@ -1,0 +1,24 @@
+---
+// 分類で絞り込んだ作品一覧。JS が動かないときの絞り込み先として、ビルド時に分類ごとに生成する
+// （JS が動くときは /projects/ の中で表示を切り替え、URL だけこのページのものに書き換える）
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import ProjectBrowser from '../../../components/ProjectBrowser.astro';
+import { CATEGORIES, type CategoryId } from '../../../data/projects-meta';
+
+export const getStaticPaths = (() =>
+  CATEGORIES.map((category) => ({ params: { category: category.id }, props: { id: category.id, label: category.label } }))) satisfies GetStaticPaths;
+
+interface Props {
+  id: CategoryId;
+  label: string;
+}
+
+const { id, label } = Astro.props;
+---
+
+<BaseLayout title={`${label}の作品`} description={`tomocakezombie の作品のうち「${label}」に関わるものの一覧です。`} current="projects" gamePath="/projects/">
+  <h1 class="page-title">作品</h1>
+  <p class="lead">授業・個人開発・サークル活動でつくったものです。</p>
+  <ProjectBrowser active={id} />
+</BaseLayout>

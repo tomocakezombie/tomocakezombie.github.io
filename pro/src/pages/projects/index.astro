@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectBrowser from '../../components/ProjectBrowser.astro';
+---
+
+<BaseLayout title="作品" description="tomocakezombie が授業・個人開発・サークル活動でつくった作品の一覧です。" current="projects">
+  <h1 class="page-title">作品</h1>
+  <p class="lead">授業・個人開発・サークル活動でつくったものです。</p>
+  <ProjectBrowser active={null} />
+</BaseLayout>

@@ -1,0 +1,96 @@
+---
+// 作品の説明（ゲーム版と同じ Markdown から作ったブロック）
+// 「**見出し** の下に子の箇条書き」だけでできた箇条書きは、番号付きのカードの並びとして描画する
+// （例: 学内掲示板の防御機構）。それ以外は普通の段落・箇条書きにする。
+import Inline from './Inline.astro';
+import ListView from './ListView.astro';
+import type { DescriptionBlock, ListBlock } from '../lib/legacy-content';
+import { plainText } from '../lib/inline';
+
+interface Props {
+  blocks: DescriptionBlock[];
+}
+
+type Group = { text: string; list: ListBlock };
+/** すべての項目が子の箇条書きを持つなら、その項目の配列を返す */
+const groupsOf = (list: ListBlock): Group[] | undefined => {
+  const groups = list.items.filter((item): item is Group => typeof item !== 'string');
+  return list.items.length > 1 && groups.length === list.items.length ? groups : undefined;
+};
+
+const { blocks } = Astro.props;
+---
+
+<div class="description">
+  {
+    blocks.map((block) =>
+      typeof block === 'string' ? (
+        <p>
+          <Inline text={block} />
+        </p>
+      ) : groupsOf(block) ? (
+        <ol class="groups">
+          {groupsOf(block)!.map((group, index) => (
+            <li class="group">
+              <h3 class="group__title">
+                <span class="group__number mono muted" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                {plainText(group.text)}
+              </h3>
+              <ListView list={group.list} />
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <ListView list={block} />
+      ),
+    )
+  }
+</div>
+
+<style>
+  .description {
+    font-size: 17px;
+  }
+
+  .description > :global(*) {
+    max-width: 720px;
+  }
+
+  .description > :global(* + *) {
+    margin-top: 16px;
+  }
+
+  .description p {
+    margin-bottom: 0;
+  }
+
+  .description > .groups {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: 40px 32px;
+    margin-top: 40px;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+  }
+
+  .group {
+    border-top: 1px solid var(--fg);
+    padding-top: 16px;
+  }
+
+  .group__title {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .group__number {
+    margin-right: 12px;
+    font-size: 12px;
+    font-weight: 400;
+  }
+</style>

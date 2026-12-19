@@ -1,0 +1,78 @@
+---
+import { Image } from 'astro:assets';
+import { projectMetaLine, type Project } from '../lib/projects';
+
+interface Props {
+  project: Project;
+  /** 見出しの階層（一覧ページでは h2、トップでは h3） */
+  headingLevel?: 'h2' | 'h3';
+  /** 画像が画面に占める幅（<img sizes>） */
+  sizes: string;
+  large?: boolean;
+}
+
+const { project, headingLevel: Heading = 'h2', sizes, large = false } = Astro.props;
+---
+
+<a class:list={['card', { 'card--large': large }]} href={`/projects/${project.slug}/`}>
+  {
+    project.thumbnail ? (
+      <Image
+        class="card__image"
+        src={project.thumbnail}
+        alt=""
+        widths={[400, 640, 960].filter((width) => width <= project.thumbnail!.width)}
+        sizes={sizes}
+      />
+    ) : (
+      <div class="card__image" />
+    )
+  }
+  <p class="card__meta mono muted">{projectMetaLine(project)}</p>
+  <Heading class="card__title">{project.title}</Heading>
+  <p class="card__summary muted">{project.summary}</p>
+</a>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-decoration: none;
+  }
+
+  .card__image {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+    margin-bottom: 8px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+
+  .card__meta {
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .card__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .card--large .card__title {
+    font-size: 22px;
+  }
+
+  .card__summary {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .card--large .card__summary {
+    font-size: 15px;
+  }
+</style>

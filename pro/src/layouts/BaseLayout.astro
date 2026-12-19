@@ -1,16 +1,28 @@
 ---
-import { GAME_SITE } from '../lib/legacy-content';
+import { gameUrl } from '../lib/legacy-content';
+import { contactLinks, profile } from '../data/profile';
 
 interface Props {
   title?: string;
   description?: string;
+  /** ゲーム版で同じ内容を見られるパス。既定はこのページと同じパス */
+  gamePath?: string;
+  /** メニューで「今いるページ」として示す項目 */
+  current?: 'projects';
 }
 
-const siteName = 'tomocakezombie';
-const { title, description = '山梨大学 工学部 コンピュータ理工学科の学生 tomocakezombie のポートフォリオです。' } = Astro.props;
-const pageTitle = title ? `${title} - ${siteName}` : siteName;
-// ゲーム版の同じページ（URL のパスは両サイトで共通）
-const gameUrl = new URL(Astro.url.pathname, GAME_SITE).href;
+const { title, description = profile.description, gamePath = Astro.url.pathname, current } = Astro.props;
+const pageTitle = title ? `${title} - ${profile.name}` : profile.name;
+const gameVersionUrl = gameUrl(gamePath);
+
+// 通常版にまだないページは、ゲーム版のページへ案内する
+const navItems = [
+  { label: '自己紹介', href: gameUrl('/about/'), external: true },
+  { label: '作品', href: '/projects/', key: 'projects' },
+  { label: '実績', href: gameUrl('/achievements/'), external: true },
+  { label: 'ブログ', href: gameUrl('/blog/'), external: true },
+  { label: 'リンク', href: gameUrl('/links/'), external: true },
+];
 ---
 
 <!doctype html>
@@ -20,45 +32,90 @@ const gameUrl = new URL(Astro.url.pathname, GAME_SITE).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <!-- 開発中は検索エンジンに載せない。正式公開のときに外し、canonical をゲーム版に向ける -->
+    <!-- 開発中は検索エンジンに載せない（正式公開のときに外す） -->
     <meta name="robots" content="noindex" />
+    <!-- 同じ内容はゲーム版を正とする（重複コンテンツの扱い） -->
+    <link rel="canonical" href={gameVersionUrl} />
+    <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
   </head>
   <body>
     <a class="skip-link" href="#main">本文へ移動</a>
-    <header class="site-header">
-      <a class="site-header__name" href="/">{siteName}</a>
-      <a class="site-header__switch" href={gameUrl}>ゲーム版で見る</a>
+    <header class="site-header container">
+      <a class="site-header__name" href="/">{profile.name}</a>
+      <nav class="site-nav" aria-label="メイン">
+        <ul>
+          {
+            navItems.map((item) => (
+              <li>
+                <a href={item.href} aria-current={item.key && item.key === current ? 'page' : undefined}>
+                  {item.label}
+                  {item.external && <span class="visually-hidden">（ゲーム版）</span>}
+                </a>
+              </li>
+            ))
+          }
+          <li class="site-nav__switch"><a href={gameVersionUrl}>ゲーム版で見る ↗</a></li>
+        </ul>
+      </nav>
     </header>
-    <main id="main">
+    <main id="main" class="container">
       <slot />
     </main>
     <footer class="site-footer">
-      <p>© {new Date().getFullYear()} tomocakezombie</p>
+      <div class="container site-footer__inner">
+        <p>© {new Date().getFullYear()} {profile.name}</p>
+        <ul>
+          {
+            contactLinks.map((link) => (
+              <li>
+                <a href={link.href}>{link.label}</a>
+              </li>
+            ))
+          }
+          <li><a href={gameVersionUrl}>ゲーム版で見る ↗</a></li>
+        </ul>
+      </div>
     </footer>
   </body>
 </html>
 
 <style is:global>
   :root {
-    --color-text: #111;
-    --color-muted: #555;
-    --color-border: #e5e5e5;
-    --color-bg: #fff;
-    --space: clamp(1rem, 4vw, 2rem);
-    --measure: 44rem;
-    color-scheme: light;
-    font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
-    line-height: 1.8;
-    color: var(--color-text);
-    background: var(--color-bg);
+    --bg: #fff;
+    --fg: #111;
+    /* 白背景で 7:1 以上（WCAG AAA の本文コントラスト） */
+    --muted: #595959;
+    --line: #e5e5e5;
+    --font-sans: 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --gutter: clamp(20px, 5vw, 32px);
+    --section-gap: clamp(64px, 10vw, 96px);
+    color-scheme: light dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d0d0d;
+      --fg: #ececec;
+      --muted: #a3a3a3;
+      --line: #2e2e2e;
+    }
   }
 
   *,
   *::before,
   *::after {
     box-sizing: border-box;
+  }
+
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    line-height: 1.8;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -70,52 +127,180 @@ const gameUrl = new URL(Astro.url.pathname, GAME_SITE).href;
     text-underline-offset: 0.2em;
   }
 
+  @media (hover: hover) {
+    a:hover {
+      opacity: 0.6;
+    }
+  }
+
   :focus-visible {
-    outline: 2px solid currentcolor;
-    outline-offset: 2px;
+    outline: 2px solid var(--fg);
+    outline-offset: 3px;
+  }
+
+  img,
+  video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .skip-link {
     position: absolute;
     left: -9999px;
+    z-index: 1;
   }
 
   .skip-link:focus {
-    left: var(--space);
-    top: var(--space);
-    background: var(--color-bg);
-    padding: 0.5rem 1rem;
+    left: var(--gutter);
+    top: 12px;
+    background: var(--bg);
+    padding: 8px 16px;
   }
 
-  .site-header,
-  main,
-  .site-footer {
-    max-width: var(--measure);
-    margin-inline: auto;
-    padding-inline: var(--space);
-  }
-
+  /* ヘッダー：メニューを右上に、サイト名をその下の左に置く（読み上げ順はサイト名 → メニュー） */
   .site-header {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-    padding-block: var(--space);
+    flex-direction: column-reverse;
+    gap: clamp(32px, 6vw, 64px);
+    padding-top: 12px;
+    padding-bottom: 32px;
   }
 
   .site-header__name {
-    font-weight: 600;
+    align-self: flex-start;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     text-decoration: none;
   }
 
-  .site-header__switch {
-    font-size: 0.875rem;
-    color: var(--color-muted);
+  .site-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0 clamp(16px, 3vw, 32px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+
+  .site-nav a {
+    display: inline-block;
+    padding-block: 8px;
+    text-decoration: none;
+  }
+
+  .site-nav a[aria-current='page'] {
+    text-decoration: underline;
+    text-underline-offset: 0.4em;
+  }
+
+  .site-nav__switch {
+    font-size: 13px;
+    color: var(--muted);
   }
 
   .site-footer {
-    padding-block: calc(var(--space) * 2);
-    color: var(--color-muted);
-    font-size: 0.875rem;
+    margin-top: var(--section-gap);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .site-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding-block: 48px 64px;
+  }
+
+  .site-footer p {
+    margin: 0;
+  }
+
+  .site-footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* ページ共通の見出し・セクション */
+  .page-title {
+    margin: 0;
+    font-size: clamp(32px, 6vw, 48px);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .lead {
+    margin: 16px 0 0;
+    max-width: 720px;
+    font-size: 17px;
+    color: var(--muted);
+  }
+
+  .section {
+    margin-top: var(--section-gap);
+  }
+
+  .section-title {
+    margin: 0 0 24px;
+    font-size: clamp(24px, 4vw, 32px);
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+  }
+
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px 16px;
+    margin-bottom: 32px;
+  }
+
+  .section-head .section-title {
+    margin: 0;
+  }
+
+  .section-head a {
+    font-size: 14px;
   }
 </style>
