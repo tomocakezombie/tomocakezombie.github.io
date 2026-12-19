@@ -18,7 +18,7 @@ npm run dev        # 開発サーバー（http://localhost:4321）
 npm run build      # ビルド（出力先は .cloudflare/output/。dist/ ではない）
 npm run preview    # ビルド結果を Workers と同じ実行環境（workerd）で確認
 npm run check      # 型チェック
-npx cf deploy      # Cloudflare にデプロイ（cf auth login でログインしてから）
+npm run deploy     # Cloudflare にデプロイ（npx cf auth login でログインしてから）
 ```
 
 ## 設定ファイル
@@ -33,15 +33,38 @@ npx cf deploy      # Cloudflare にデプロイ（cf auth login でログイン�
 
 - 既定はビルド時に HTML を生成します（SSG）。
 - リクエストのたびに描画したいページだけ、ページの先頭に `export const prerender = false;` を書きます。
+- JS が必要な機能は Progressive Enhancement で作ります。HTML だけで使える形を先に作り、JS はそれを便利にするだけにします。
+  - 作品の絞り込み（`src/components/ProjectBrowser.astro`）：分類ごとのページ `/projects/category/<id>/` をビルド時に生成し、ボタンはそこへのリンク。JS が動けば再読み込みせずにその場で切り替える。
+  - デモ動画（`src/components/DemoVideo.astro`）：再生ボタンを押すまで動画を読み込まない。JS がなければボタンは動画ファイルへのリンクになる。
+- 画像は `astro:assets` でビルド時に WebP に変換し、画面幅に合わせた複数サイズを出力します。画像・動画は `/_astro/` にハッシュ付きの名前で出力されるので、1年キャッシュ（immutable）が効きます。
 - すべてのページが静的なうちは、リクエストが Worker のコードを通らないので、Workers の無料枠（1日あたりのリクエスト数）を消費しません。
 
 ## コンテンツ
 
-段階1では、ゲーム版の作品データ（`../src/pages/projects/_projects.mjs`）を `src/lib/legacy-content.ts` 経由で**読み取り専用**で使っています。ゲーム版だけの項目（`quest` など）はここで捨てています。
+段階1では、ゲーム版のコンテンツを `src/lib/legacy-content.ts` 経由で**読み取り専用**で使っています。ゲーム版だけの項目（`quest` など）はここで捨てています。
+
+| 内容 | 元のデータ |
+|---|---|
+| 作品（タイトル・説明・技術・動画・スクリーンショット） | `../src/pages/projects/_projects.mjs`、`../public/assets/` |
+| ブログ記事の一覧（記事ページはゲーム版にリンク） | `../src/pages/blog/_posts.mjs` |
+| トップのハイライト（`highlight: true` の実績） | `../src/pages/achievements/_achievements.mjs` |
+| 作品の説明の Markdown 変換 | `../src/components/markdown.mjs` |
+
+通常版だけで使う情報は `src/data/` にあります。
+
+| ファイル | 内容 |
+|---|---|
+| `src/data/projects-meta.ts` | 作品の一行の説明・形態・分類・表示順・トップに出す作品 |
+| `src/data/profile.ts` | トップのプロフィールと連絡先 |
+| `src/assets/projects/<slug>.jpg` | 作品のサムネイル（デモ動画から切り出したもの） |
+
+ゲーム版に作品を追加したときは、`projects-meta.ts` とサムネイルも追加します（ないとビルド時に警告が出て、作品は一覧の最後に並びます）。
 
 段階2で、両サイト共通のコンテンツの置き場所に移す予定です。
 
 ## 開発中の注意
 
-- 検索エンジンに載らないよう、`_headers` の `X-Robots-Tag: noindex` と `<meta name="robots" content="noindex">` を付けています。正式公開のときに外し、共通コンテンツのページの canonical をゲーム版に向けます。
+- 検索エンジンに載らないよう、`_headers` の `X-Robots-Tag: noindex` と `<meta name="robots" content="noindex">` を付けています。正式公開のときに外します。同じ内容のページは `<link rel="canonical">` でゲーム版を正としています（`BaseLayout.astro`）。
 - `favicon.svg` / `favicon.ico` はゲーム版の `public/` からコピーしたものです。
+- 自己紹介・実績・ブログ・リンクのページはまだないので、メニューからゲーム版のページへ案内しています。
+- 開発サーバーがゲーム版のファイルを読めるように、`astro.config.mjs` の `vite.server.fs.allow` で必要なフォルダだけを許可しています（リポジトリ全体は許可しない）。

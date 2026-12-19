@@ -11,8 +11,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "deploy": "astro build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "deploy": "cf deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",

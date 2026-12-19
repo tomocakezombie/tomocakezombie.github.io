@@ -1,0 +1,111 @@
+---
+// デモ動画。最初はサムネイルと再生ボタンだけを出し、押されてから動画を読み込む。
+//   - ゲーム版の計測では、動画が最初からすべて読み込まれていた（autoplay が preload を上書きするため）。
+//     ここでは押されるまで動画のリクエストを出さない。
+//   - JS が動かない場合、再生ボタンは動画ファイルへのリンクとして働く（ブラウザが直接再生する）。
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+interface Props {
+  title: string;
+  videoUrl: string;
+  poster: ImageMetadata | undefined;
+  posterAlt: string;
+}
+
+const { title, videoUrl, poster, posterAlt } = Astro.props;
+---
+
+<figure class="video">
+  <div class="video__frame" data-demo-video>
+    {
+      poster && (
+        <Image
+          class="video__poster"
+          src={poster}
+          alt={posterAlt}
+          widths={[640, 960].filter((width) => width <= poster.width)}
+          sizes="(min-width: 1120px) 1056px, 100vw"
+          loading="eager"
+          fetchpriority="high"
+        />
+      )
+    }
+    <a class="video__play" href={videoUrl} data-demo-video-play>
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg>
+      <span class="visually-hidden">{title} のデモ動画を再生</span>
+    </a>
+  </div>
+  <figcaption class="muted">デモ動画（再生ボタンを押すと読み込みます）</figcaption>
+</figure>
+
+<script>
+  for (const frame of document.querySelectorAll<HTMLElement>('[data-demo-video]')) {
+    const play = frame.querySelector<HTMLAnchorElement>('[data-demo-video-play]');
+    if (!play) continue;
+    play.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const poster = frame.querySelector('img');
+      const video = document.createElement('video');
+      video.src = play.href;
+      video.controls = true;
+      video.autoplay = true;
+      // デモ動画に音声はない。自動再生を許可させるために muted にする
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      if (poster) video.poster = poster.currentSrc || poster.src;
+      video.setAttribute('aria-label', play.textContent?.trim() ?? 'デモ動画');
+      video.className = 'video__player';
+      frame.replaceChildren(video);
+      video.focus();
+    });
+  }
+</script>
+
+<style>
+  .video {
+    margin: 48px 0 0;
+  }
+
+  .video__frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+
+  .video__poster,
+  .video__frame :global(.video__player) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+
+  .video__play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 999px;
+    background: rgb(17 17 17 / 0.85);
+    color: #fff;
+  }
+
+  .video__play:hover {
+    opacity: 1;
+    background: #111;
+  }
+
+  figcaption {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+</style>

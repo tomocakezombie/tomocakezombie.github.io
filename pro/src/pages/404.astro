@@ -2,8 +2,14 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="ページが見つかりません">
-  <h1>ページが見つかりません</h1>
-  <p>URL が間違っているか、ページが移動した可能性があります。</p>
-  <p><a href="/">トップへ戻る</a></p>
+<BaseLayout title="ページが見つかりません" gamePath="/">
+  <h1 class="page-title">ページが見つかりません</h1>
+  <p class="lead">URL が間違っているか、ページが移動した可能性があります。</p>
+  <p class="links"><a href="/">トップへ</a>　<a href="/projects/">作品の一覧へ</a></p>
 </BaseLayout>
+
+<style>
+  .links {
+    margin-top: 32px;
+  }
+</style>

@@ -1,0 +1,63 @@
+---
+// ブログ記事の一覧（記事ページは今はゲーム版にある）
+import type { Post } from '../lib/legacy-content';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+---
+
+<ul class="post-list">
+  {
+    posts.map((post) => (
+      <li>
+        <a href={post.url}>
+          <time class="post-list__date mono muted" datetime={post.date}>
+            {post.date}
+          </time>
+          <span class="post-list__title">{post.title}</span>
+          {post.tags.length > 0 && <span class="post-list__tags muted">{post.tags.join(' · ')}</span>}
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .post-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .post-list li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post-list a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 32px;
+    padding-block: 20px;
+    text-decoration: none;
+  }
+
+  .post-list__date {
+    width: 110px;
+    font-size: 13px;
+  }
+
+  .post-list__title {
+    flex: 1 1 360px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .post-list__tags {
+    font-size: 13px;
+  }
+</style>

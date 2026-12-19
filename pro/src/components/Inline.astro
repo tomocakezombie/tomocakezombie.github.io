@@ -1,0 +1,30 @@
+---
+// 文中の **太字**・`コード`・[ラベル](URL) を描画する
+import { tokenizeInline } from '../lib/inline';
+
+interface Props {
+  text: string;
+}
+
+const tokens = tokenizeInline(Astro.props.text);
+---
+
+{
+  tokens.map((token) =>
+    token.type === 'strong' ? (
+      <strong>{token.text}</strong>
+    ) : token.type === 'code' ? (
+      <code>{token.text}</code>
+    ) : token.type === 'link' ? (
+      token.external ? (
+        <a href={token.href} rel="noopener">
+          {token.text}
+        </a>
+      ) : (
+        <a href={token.href}>{token.text}</a>
+      )
+    ) : (
+      token.text
+    ),
+  )
+}
