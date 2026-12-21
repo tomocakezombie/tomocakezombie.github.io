@@ -23,6 +23,5 @@ export interface ContactLink {
 export const contactLinks: ContactLink[] = [
   { label: 'GitHub', href: 'https://github.com/tomocakezombie' },
   { label: 'X', href: 'https://x.com/kan1175423' },
-  // メールは一旦リンクにしない（2026-12-21 決定。アドレスも HTML に出さない）
-  { label: 'メール' },
+  { label: 'メール', href: 'mailto:tomocakezombie@gmail.com' },
 ];
