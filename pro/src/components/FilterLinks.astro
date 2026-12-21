@@ -1,0 +1,88 @@
+---
+// 絞り込みのボタン（実体は絞り込んだページへのリンク）と件数の表示。
+// 動きは src/scripts/link-filter.ts（このボタンと data-filter-values の付いた要素を同じ親に入れて使う）
+export interface FilterLink {
+  value: string;
+  label: string;
+  count: number;
+  href: string;
+  /** JS で切り替えたときの <title> */
+  title: string;
+}
+
+interface Props {
+  /** 読み上げ用の名前（例：分類で絞り込み） */
+  label: string;
+  filters: FilterLink[];
+  active: string;
+}
+
+const { label, filters, active } = Astro.props;
+const visibleCount = filters.find((filter) => filter.value === active)?.count ?? 0;
+---
+
+<div class="filter">
+  <nav aria-label={label}>
+    <ul>
+      {
+        filters.map((filter) => (
+          <li>
+            <a
+              href={filter.href}
+              data-filter={filter.value}
+              data-title={filter.title}
+              aria-current={filter.value === active ? 'page' : undefined}
+            >
+              {filter.label}（{filter.count}）
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <p class="filter__status meta" aria-live="polite" data-filter-status>{visibleCount} 件</p>
+</div>
+
+<style>
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 48px;
+  }
+
+  .filter ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .filter a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--fg);
+    border-radius: 999px;
+    font-size: 14px;
+    text-decoration: none;
+  }
+
+  .filter a[aria-current='page'] {
+    background: var(--fg);
+    color: var(--bg);
+  }
+
+  .filter a[aria-current='page']:hover {
+    opacity: 1;
+  }
+
+  .filter__status {
+    margin: 0 0 0 auto;
+    font-size: 13px;
+  }
+</style>

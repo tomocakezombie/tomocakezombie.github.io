@@ -2,9 +2,10 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import PostList from '../components/PostList.astro';
+import ContactLink from '../components/ContactLink.astro';
 import { contactLinks, profile } from '../data/profile';
 import { TOP_PICKS } from '../data/projects-meta';
-import { highlights, posts, gameUrl } from '../lib/legacy-content';
+import { highlights, posts } from '../lib/legacy-content';
 import { projects } from '../lib/projects';
 
 const picks = TOP_PICKS.flatMap((slug) => projects.filter((project) => project.slug === slug));
@@ -13,16 +14,21 @@ const latestPosts = posts.slice(0, 3);
 
 <BaseLayout>
   <section class="hero">
-    <p class="hero__affiliation mono muted">{profile.affiliation}</p>
+    <p class="hero__affiliation meta">{profile.affiliation}</p>
     <h1 class="hero__title">
-      {profile.headline.map((line, index) => (index === 0 ? line : [<br />, line]))}
+      {
+        profile.headline.map((phrases, index) => [
+          index > 0 && <br />,
+          phrases.map((phrase, i) => [i > 0 && <wbr />, phrase]),
+        ])
+      }
     </h1>
     <p class="hero__intro muted">{profile.intro}</p>
     <ul class="hero__links">
       {
         contactLinks.map((link) => (
           <li>
-            <a href={link.href}>{link.label}</a>
+            <ContactLink link={link} />
           </li>
         ))
       }
@@ -35,14 +41,14 @@ const latestPosts = posts.slice(0, 3);
       {
         highlights.map((item) => (
           <li>
-            <p class="highlights__year mono muted">{item.year}</p>
+            <p class="highlights__year meta">{item.year}</p>
             <p class="highlights__result">{item.result}</p>
             <p class="highlights__name">{item.name}</p>
           </li>
         ))
       }
     </ul>
-    <p class="highlights__more"><a href={gameUrl('/achievements/')}>実績をすべて見る（ゲーム版）↗</a></p>
+    <p class="highlights__more"><a href="/achievements/">実績をすべて見る →</a></p>
   </section>
 
   <section class="section-rule" aria-labelledby="works-title">
@@ -69,7 +75,7 @@ const latestPosts = posts.slice(0, 3);
   <section class="section-rule" aria-labelledby="blog-title">
     <div class="section-head">
       <h2 id="blog-title" class="section-title">ブログ</h2>
-      <a href={gameUrl('/blog/')}>すべての記事（ゲーム版）↗</a>
+      <a href="/blog/">すべての記事（{posts.length}）→</a>
     </div>
     <PostList posts={latestPosts} />
   </section>
@@ -77,7 +83,8 @@ const latestPosts = posts.slice(0, 3);
 
 <style>
   .hero {
-    padding-block: clamp(32px, 6vw, 72px) clamp(64px, 10vw, 112px);
+    /* 上の余白は main の padding-top が受け持つ */
+    padding-block: clamp(8px, 2vw, 24px) clamp(64px, 10vw, 112px);
   }
 
   .hero__affiliation {
@@ -91,8 +98,8 @@ const latestPosts = posts.slice(0, 3);
     line-height: 1.25;
     font-weight: 700;
     letter-spacing: -0.03em;
-    /* 日本語の見出しを文節の途中で折り返さない（対応ブラウザのみ） */
-    word-break: auto-phrase;
+    /* 文節の途中では折り返さず、<wbr> を入れた文節の区切りでだけ折り返す */
+    word-break: keep-all;
   }
 
   .hero__intro {
@@ -142,7 +149,7 @@ const latestPosts = posts.slice(0, 3);
   }
 
   .highlights__year {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .highlights__result {

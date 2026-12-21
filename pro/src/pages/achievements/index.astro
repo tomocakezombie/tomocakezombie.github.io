@@ -1,0 +1,228 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { certifications, ctfs, hackathons, languages, programs, type EventRecord } from '../../lib/legacy-content';
+
+const statusLabel = { done: '取得', plan: '予定' } as const;
+
+// 新しい順に並べる（ゲーム版は古い順）
+const byYearDesc = <T extends { year: string }>(items: T[]) => [...items].sort((a, b) => b.year.localeCompare(a.year));
+
+const events: { id: string; title: string; items: EventRecord[] }[] = [
+  { id: 'ctf', title: 'CTF', items: byYearDesc(ctfs) },
+  { id: 'hackathon', title: 'ハッカソン', items: byYearDesc(hackathons) },
+];
+
+const eventFacts = (item: EventRecord) =>
+  [
+    { label: 'チーム', value: item.team },
+    { label: '規模', value: item.scale },
+    { label: '作品', value: item.work },
+    { label: '担当', value: item.role },
+  ].filter((fact) => fact.value);
+---
+
+<BaseLayout
+  title="実績"
+  description="tomocakezombie の実績ページです。情報系資格・語学・研修プログラム・CTF・ハッカソンの実績をまとめています。"
+  current="achievements"
+>
+  <h1 class="page-title">実績</h1>
+  <p class="lead">これまでの資格取得・語学・研修プログラム・CTF・ハッカソン参加などの実績をまとめています．</p>
+
+  <section class="section" aria-labelledby="cert-title">
+    <h2 id="cert-title" class="section-title">情報系資格</h2>
+    <ul class="records">
+      {
+        byYearDesc(certifications).map((item) => (
+          <li>
+            <span class="records__year meta">{item.year}</span>
+            <span class="records__name">{item.name}</span>
+            <span class="records__result">
+              {statusLabel[item.status]}
+              {item.note && <span class="muted">（{item.note}）</span>}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="lang-title">
+    <h2 id="lang-title" class="section-title">語学</h2>
+    <ul class="records">
+      {
+        byYearDesc(languages).map((item) => (
+          <li>
+            <span class="records__year meta">{item.year}</span>
+            <span class="records__name">{item.name}</span>
+            <span class="records__result">{item.score}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="program-title">
+    <h2 id="program-title" class="section-title">研修・プログラム</h2>
+    <ul class="records">
+      {
+        byYearDesc(programs).map((item) => (
+          <li>
+            <span class="records__year meta">{item.year}</span>
+            <span class="records__name">{item.name}</span>
+            <span class="records__result">{item.label}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {
+    events.map((event) => (
+      <section class="section" aria-labelledby={`${event.id}-title`}>
+        <h2 id={`${event.id}-title`} class="section-title">
+          {event.title}
+        </h2>
+        <ul class="events">
+          {event.items.map((item) => (
+            <li class="event">
+              <p class="event__year meta">{item.year}</p>
+              <div class="event__body">
+                <h3 class="event__name">{item.name}</h3>
+                <p class="event__rank">{item.rank}</p>
+                {eventFacts(item).length > 0 && (
+                  <dl class="event__facts">
+                    {eventFacts(item).map((fact) => (
+                      <div>
+                        <dt class="meta">{fact.label}</dt>
+                        <dd>{fact.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {item.details.length > 0 && (
+                  <div class="event__details">
+                    {item.details.map((line) => (
+                      <p>{line}</p>
+                    ))}
+                  </div>
+                )}
+                {item.links.length > 0 && (
+                  <ul class="event__links">
+                    {item.links.map((link) => (
+                      <li>
+                        <a href={link.url}>{link.label} ↗</a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>
+
+<style>
+  .records,
+  .events {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .records li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 24px;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .records__year,
+  .event__year {
+    width: 120px;
+    flex-shrink: 0;
+    font-size: 13px;
+  }
+
+  .records__name {
+    flex: 1 1 320px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .records__result {
+    font-size: 15px;
+  }
+
+  .event {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    padding-block: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .event__year {
+    margin: 0;
+    line-height: 2.2;
+  }
+
+  .event__body {
+    flex: 1 1 480px;
+    max-width: 760px;
+  }
+
+  .event__name {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.5;
+  }
+
+  .event__rank {
+    margin: 8px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .event__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 40px;
+    margin: 16px 0 0;
+  }
+
+  .event__facts dt {
+    font-size: 13px;
+  }
+
+  .event__facts dd {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .event__details {
+    margin-top: 16px;
+    font-size: 15px;
+  }
+
+  .event__details p {
+    margin: 0;
+  }
+
+  .event__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+</style>

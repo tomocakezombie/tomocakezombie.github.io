@@ -28,7 +28,7 @@ const { project, headingLevel: Heading = 'h2', sizes, large = false } = Astro.pr
       <div class="card__image" />
     )
   }
-  <p class="card__meta mono muted">{projectMetaLine(project)}</p>
+  <p class="card__meta meta">{projectMetaLine(project)}</p>
   <Heading class="card__title">{project.title}</Heading>
   <p class="card__summary muted">{project.summary}</p>
 </a>
@@ -53,7 +53,7 @@ const { project, headingLevel: Heading = 'h2', sizes, large = false } = Astro.pr
 
   .card__meta {
     margin: 0;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .card__title {

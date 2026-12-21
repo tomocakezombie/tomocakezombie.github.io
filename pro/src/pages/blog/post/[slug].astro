@@ -1,0 +1,268 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BlogBlocks from '../../../components/BlogBlocks.astro';
+import Comments from '../../../components/Comments.astro';
+import FactPanel, { type Fact } from '../../../components/FactPanel.astro';
+import Inline from '../../../components/Inline.astro';
+import { posts, type Post } from '../../../lib/legacy-content';
+import { tagHref } from '../../../lib/blog';
+
+// posts は新しい順。「前の記事」は1つ古い記事、「次の記事」は1つ新しい記事
+export const getStaticPaths = (() =>
+  posts.map((post, index) => ({
+    params: { slug: post.slug },
+    props: { post, older: posts[index + 1], newer: posts[index - 1] },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  post: Post;
+  older: Post | undefined;
+  newer: Post | undefined;
+}
+
+const { post, older, newer } = Astro.props;
+const site = post.site;
+const siteFacts: Fact[] = site
+  ? [
+      { label: 'サイト', values: [{ text: site.name, href: site.url }] },
+      { label: '役割', values: site.role ? [{ text: site.role }] : [] },
+      { label: '期間', values: site.period ? [{ text: site.period }] : [] },
+      { label: '技術', values: (site.tech ?? []).map((text) => ({ text })), tags: true },
+    ]
+  : [];
+---
+
+<BaseLayout title={post.title} description={post.description || `${post.title} - tomocakezombie のブログ記事です。`} current="blog">
+  <article>
+    <nav class="breadcrumb muted" aria-label="パンくずリスト">
+      <ol>
+        <li><a href="/blog/">ブログ</a></li>
+        <li aria-current="page">{post.title}</li>
+      </ol>
+    </nav>
+
+    <header class="post-header">
+      <p class="post-meta">
+        <time class="meta" datetime={post.date}>{post.date}</time>
+        {
+          post.tags.length > 0 && (
+            <span class="post-tags">
+              {post.tags.map((tag) => (
+                <a href={tagHref(tag)}>#{tag}</a>
+              ))}
+            </span>
+          )
+        }
+      </p>
+      <h1 class="page-title">{post.title}</h1>
+      {post.description && <p class="lead">{post.description}</p>}
+    </header>
+
+    {site && <FactPanel facts={siteFacts} />}
+
+    <div class="post-layout">
+      {
+        post.intro.length > 0 && (
+          <aside class="intro" aria-label="このページについて">
+            <p class="intro__label meta">このページについて</p>
+            <div class="prose">
+              <BlogBlocks blocks={post.intro} />
+            </div>
+          </aside>
+        )
+      }
+
+      {
+        post.toc.length > 0 && (
+          <nav class="toc" aria-labelledby="toc-title">
+            <p id="toc-title" class="toc__label meta">目次</p>
+            <ul>
+              {post.toc.map((item) => (
+                <li>
+                  <a href={`#${item.id}`}>
+                    <Inline text={item.text} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+
+      <div class="prose post-body">
+        <BlogBlocks blocks={post.body} />
+      </div>
+
+      <Comments />
+
+      <nav class="pager" aria-label="前後の記事">
+        {
+          older ? (
+            <a href={older.url} rel="prev">
+              <span class="meta">← 前の記事</span>
+              {older.title}
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          newer && (
+            <a class="pager__next" href={newer.url} rel="next">
+              <span class="meta">次の記事 →</span>
+              {newer.title}
+            </a>
+          )
+        }
+      </nav>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .breadcrumb {
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  .breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .breadcrumb li + li::before {
+    content: '/';
+    margin-inline: 12px;
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0 0 12px;
+    font-size: 13px;
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .post-tags a {
+    text-decoration: none;
+  }
+
+  /* 本文は読みやすい幅に収める */
+  .post-layout {
+    max-width: 720px;
+    margin-top: 56px;
+  }
+
+  .intro,
+  .toc {
+    margin-bottom: 40px;
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+  }
+
+  .intro__label,
+  .toc__label {
+    margin: 0 0 8px;
+    font-size: 13px;
+  }
+
+  /* 見出しに番号が入っている記事があるので、目次には番号を付けない */
+  .toc ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+  }
+
+  .toc li + li {
+    margin-top: 2px;
+  }
+
+  .toc a {
+    text-decoration: none;
+  }
+
+  .toc a:hover {
+    text-decoration: underline;
+  }
+
+  /* 本文のタイポグラフィ（中身は BlogBlocks.astro などほかの部品が描画するので :global を使う）
+     見出しの大きさは、タグ（h2〜h4）ではなく書いたとおりの階層 data-level で決める */
+  .prose {
+    font-size: 16px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+  }
+
+  .prose > :global(*) {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .prose > :global(* + *) {
+    margin-top: 1.2em;
+  }
+
+  .prose :global([data-level='2']) {
+    margin-top: 2.6em;
+    padding-top: 0.4em;
+    border-top: 1px solid var(--line);
+    font-size: 24px;
+    line-height: 1.5;
+    scroll-margin-top: 16px;
+  }
+
+  .prose :global([data-level='3']) {
+    margin-top: 2em;
+    font-size: 19px;
+    line-height: 1.5;
+  }
+
+  .prose :global([data-level='4']) {
+    margin-top: 1.6em;
+    font-size: 16px;
+  }
+
+  .prose :global(:not(pre) > code) {
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--fg) 7%, transparent);
+  }
+
+  .prose :global(li + li) {
+    margin-top: 4px;
+  }
+
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: var(--section-gap);
+    font-size: 15px;
+  }
+
+  .pager a {
+    text-decoration: none;
+  }
+
+  .pager span {
+    display: block;
+    font-size: 13px;
+  }
+
+  .pager__next {
+    margin-left: auto;
+    text-align: right;
+  }
+</style>

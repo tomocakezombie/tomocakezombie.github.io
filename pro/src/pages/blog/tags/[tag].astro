@@ -1,0 +1,26 @@
+---
+// タグで絞り込んだ記事一覧。JS が動かないときの絞り込み先として、ビルド時にタグごとに生成する
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BlogBrowser from '../../../components/BlogBrowser.astro';
+import { tags } from '../../../lib/blog';
+
+export const getStaticPaths = (() => tags.map(({ tag }) => ({ params: { tag }, props: { tag } }))) satisfies GetStaticPaths;
+
+interface Props {
+  tag: string;
+}
+
+const { tag } = Astro.props;
+---
+
+<BaseLayout
+  title={`「${tag}」の記事`}
+  description={`tomocakezombie のブログのうち「${tag}」のタグが付いた記事の一覧です。`}
+  current="blog"
+  gamePath={`/blog/?tag=${encodeURIComponent(tag)}`}
+>
+  <h1 class="page-title">ブログ</h1>
+  <p class="lead">技術メモや活動記録などをまとめていく予定です．</p>
+  <BlogBrowser active={tag} />
+</BaseLayout>

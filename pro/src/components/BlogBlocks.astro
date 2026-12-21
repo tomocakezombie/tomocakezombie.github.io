@@ -1,0 +1,207 @@
+---
+// 記事の本文ブロックを描画する（形はゲーム版の src/components/PostBlocks.astro と同じ）
+//   '文字列' 段落 / heading 見出し / list 箇条書き / problem 問題文の枠（中身は再帰）
+//   code コード / table 表 / image 画像 / link リンクのボタン
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import CodeBlock from './CodeBlock.astro';
+import Inline from './Inline.astro';
+import ListView from './ListView.astro';
+import { gameUrl, type BlogBlock } from '../lib/legacy-content';
+
+interface Props {
+  blocks: BlogBlock[];
+}
+
+// 記事の画像（ゲーム版の public/assets/img/blog/）。ビルド時に WebP へ変換し、/_astro/ に出力する
+const images = import.meta.glob<ImageMetadata>('../../../public/assets/img/blog/**/*.{png,jpg,jpeg,webp,gif,svg}', {
+  eager: true,
+  import: 'default',
+});
+const findImage = (src: string) => {
+  const image = images[`../../../public${src}`];
+  if (!image) console.warn(`警告: 記事の画像が見つかりません（${src}）`);
+  return image;
+};
+
+// 縮小した候補と元の大きさ（元より大きくはしない）。高解像度の画面では元の画像が選ばれる
+const widthsFor = (image: ImageMetadata) => [...[480, 720, 1440].filter((width) => width < image.width), image.width];
+
+// 見出しの # の数を 2〜4 に丸める（記事のタイトルが h1）
+const visualLevel = (level = 3) => Math.min(Math.max(level, 2), 4);
+
+const { blocks } = Astro.props;
+
+// 読み上げ・目次用の見出しの階層は飛ばさない（h2 の次にいきなり h4 にしない）。
+// 見た目の大きさは書いたとおりの階層（data-level）で決める。
+const headingLevels = new Map<number, number>();
+let previous = 1;
+blocks.forEach((block, index) => {
+  if (typeof block === 'string' || block.type !== 'heading') return;
+  const level = Math.min(visualLevel(block.level), previous + 1);
+  headingLevels.set(index, level);
+  previous = level;
+});
+---
+
+{
+  blocks.map((block, index) => {
+    if (typeof block === 'string') {
+      return (
+        <p>
+          <Inline text={block} />
+        </p>
+      );
+    }
+    switch (block.type) {
+      case 'heading': {
+        const Tag = `h${headingLevels.get(index) ?? 2}` as 'h2' | 'h3' | 'h4';
+        return (
+          <Tag id={block.id} data-level={visualLevel(block.level)}>
+            <Inline text={block.text} />
+          </Tag>
+        );
+      }
+      case 'list':
+        return <ListView list={block} />;
+      case 'problem':
+        return (
+          <div class="problem">
+            <p class="problem__label meta">問題文</p>
+            <Astro.self blocks={block.blocks} />
+          </div>
+        );
+      case 'code':
+        return <CodeBlock code={block.code} lang={block.lang} />;
+      case 'table':
+        return (
+          // 横に長い表は、この枠の中だけ横にスクロールする（キーボードでもスクロールできるよう tabindex を付ける）
+          <div class="table-wrap" role="region" aria-label="表" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  {block.header.map((cell) => (
+                    <th scope="col">
+                      <Inline text={cell} />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {block.rows.map((row) => (
+                  <tr>
+                    {row.map((cell) => (
+                      <td>
+                        <Inline text={cell} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      case 'image': {
+        const image = findImage(block.src);
+        return (
+          <figure>
+            {image ? (
+              <a href={image.src}>
+                <Image
+                  src={image}
+                  alt={block.alt ?? ''}
+                  widths={image.format === 'svg' ? undefined : widthsFor(image)}
+                  sizes="(min-width: 800px) 720px, 100vw"
+                />
+              </a>
+            ) : (
+              <img src={gameUrl(block.src)} alt={block.alt ?? ''} loading="lazy" />
+            )}
+            {block.caption && <figcaption class="muted">{block.caption}</figcaption>}
+          </figure>
+        );
+      }
+      case 'link':
+        return (
+          <p>
+            <a class="button-link" href={block.url}>
+              {block.label} ↗
+            </a>
+          </p>
+        );
+      default:
+        return null;
+    }
+  })
+}
+
+<style>
+  .problem {
+    padding: 16px 20px;
+    border-left: 3px solid var(--fg);
+    background: color-mix(in srgb, var(--fg) 4%, transparent);
+  }
+
+  .problem__label {
+    margin: 0 0 8px;
+    font-size: 13px;
+  }
+
+  .problem > :global(* + *) {
+    margin-top: 12px;
+  }
+
+  .problem > :global(:last-child) {
+    margin-bottom: 0;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table {
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 100%;
+  }
+
+  th,
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    border-bottom-color: var(--fg);
+    white-space: nowrap;
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  /* width / height 属性の縦横比で、読み込み前から場所を確保する（CLS を防ぐ）。width: auto にすると属性が効かなくなる */
+  figure img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+  }
+
+  figcaption {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+
+  .button-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--fg);
+    border-radius: 999px;
+    font-size: 14px;
+    text-decoration: none;
+  }
+</style>

@@ -1,23 +1,35 @@
 ---
-// ブログ記事の一覧（記事ページは今はゲーム版にある）
+// ブログ記事の一覧
 import type { Post } from '../lib/legacy-content';
 
 interface Props {
   posts: Post[];
+  /** タグで絞り込めるようにする（src/scripts/link-filter.ts の対象にする） */
+  filterable?: boolean;
+  /** 絞り込み中のタグ（filterable のとき）。null ならすべて */
+  activeTag?: string | null;
+  /** 一行の説明も出す */
+  showDescription?: boolean;
 }
 
-const { posts } = Astro.props;
+const { posts, filterable = false, activeTag = null, showDescription = false } = Astro.props;
 ---
 
 <ul class="post-list">
   {
     posts.map((post) => (
-      <li>
+      <li
+        data-filter-values={filterable ? JSON.stringify(post.tags) : undefined}
+        hidden={filterable && activeTag !== null && !post.tags.includes(activeTag)}
+      >
         <a href={post.url}>
-          <time class="post-list__date mono muted" datetime={post.date}>
+          <time class="post-list__date meta" datetime={post.date}>
             {post.date}
           </time>
-          <span class="post-list__title">{post.title}</span>
+          <span class="post-list__body">
+            <span class="post-list__title">{post.title}</span>
+            {showDescription && post.description && <span class="post-list__description muted">{post.description}</span>}
+          </span>
           {post.tags.length > 0 && <span class="post-list__tags muted">{post.tags.join(' · ')}</span>}
         </a>
       </li>
@@ -51,10 +63,19 @@ const { posts } = Astro.props;
     font-size: 13px;
   }
 
-  .post-list__title {
+  .post-list__body {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 360px;
+  }
+
+  .post-list__title {
     font-size: 17px;
     font-weight: 600;
+  }
+
+  .post-list__description {
+    font-size: 14px;
   }
 
   .post-list__tags {

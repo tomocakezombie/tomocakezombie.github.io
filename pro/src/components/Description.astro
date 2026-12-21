@@ -29,19 +29,14 @@ const { blocks } = Astro.props;
           <Inline text={block} />
         </p>
       ) : groupsOf(block) ? (
-        <ol class="groups">
-          {groupsOf(block)!.map((group, index) => (
+        <ul class="groups">
+          {groupsOf(block)!.map((group) => (
             <li class="group">
-              <h3 class="group__title">
-                <span class="group__number mono muted" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                {plainText(group.text)}
-              </h3>
+              <h3 class="group__title">{plainText(group.text)}</h3>
               <ListView list={group.list} />
             </li>
           ))}
-        </ol>
+        </ul>
       ) : (
         <ListView list={block} />
       ),
@@ -88,9 +83,4 @@ const { blocks } = Astro.props;
     font-weight: 700;
   }
 
-  .group__number {
-    margin-right: 12px;
-    font-size: 12px;
-    font-weight: 400;
-  }
 </style>

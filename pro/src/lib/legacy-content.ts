@@ -5,8 +5,10 @@ import { projects as legacyProjects } from '../../../src/pages/projects/_project
 import { posts as legacyPosts } from '../../../src/pages/blog/_posts.mjs';
 import {
   certifications as legacyCertifications,
+  languages as legacyLanguages,
   programs as legacyPrograms,
   ctfs as legacyCtfs,
+  hackathons as legacyHackathons,
 } from '../../../src/pages/achievements/_achievements.mjs';
 import { parseMarkdown } from '../../../src/components/markdown.mjs';
 
@@ -68,6 +70,25 @@ export const parseDescription = (slug: string, markdown: string): DescriptionBlo
 
 // ---- ブログ ----
 
+/** 記事の本文のブロック（ゲーム版の src/components/PostBlocks.astro と同じ形） */
+export type BlogBlock =
+  | string
+  | { type: 'heading'; text: string; level?: number; id?: string }
+  | (ListBlock & { type: 'list' })
+  | { type: 'problem'; blocks: BlogBlock[] }
+  | { type: 'code'; code: string; lang?: string }
+  | { type: 'table'; header: string[]; rows: string[][] }
+  | { type: 'image'; src: string; alt?: string; caption?: string }
+  | { type: 'link'; label: string; url: string };
+
+export interface PostSite {
+  name: string;
+  url?: string;
+  role?: string;
+  period?: string;
+  tech?: string[];
+}
+
 export interface Post {
   slug: string;
   title: string;
@@ -75,14 +96,20 @@ export interface Post {
   date: string;
   tags: string[];
   description: string;
-  /** 記事ページ（今はゲーム版にだけある） */
   url: string;
+  /** 制作・執筆に携わったサイトの情報 */
+  site?: PostSite;
+  /** 「このページについて」の枠 */
+  intro: BlogBlock[];
+  /** 目次（大見出しへのリンク） */
+  toc: { id: string; text: string }[];
+  body: BlogBlock[];
 }
 
 // 記事の分類には使っているが、読む人に見せる意味のないタグ
 const HIDDEN_TAGS = new Set(['md']);
 
-type RawPost = { slug: string; title: string; date: string; tags?: string[]; description?: string };
+type RawPost = Partial<Post> & { slug: string; title: string; date: string };
 
 /** 新しい順 */
 export const posts: Post[] = (legacyPosts as RawPost[])
@@ -92,11 +119,59 @@ export const posts: Post[] = (legacyPosts as RawPost[])
     date: post.date,
     tags: (post.tags ?? []).filter((tag) => !HIDDEN_TAGS.has(tag)),
     description: post.description ?? '',
-    url: gameUrl(`/blog/post/${post.slug}/`),
+    url: `/blog/post/${post.slug}/`,
+    site: post.site,
+    intro: post.intro ?? [],
+    toc: post.toc ?? [],
+    body: post.body ?? [],
   }))
   .sort((a, b) => b.date.localeCompare(a.date));
 
-// ---- 実績（トップのハイライト） ----
+// ---- 実績 ----
+
+export interface Certification {
+  name: string;
+  year: string;
+  /** done: 取得済み / plan: 受験予定 */
+  status: 'done' | 'plan';
+  note?: string;
+  highlight?: boolean;
+}
+export interface Language {
+  name: string;
+  year: string;
+  score: string;
+}
+export interface Program {
+  name: string;
+  year: string;
+  label: string;
+  highlight?: boolean;
+}
+/** CTF とハッカソン（同じ形） */
+export interface EventRecord {
+  name: string;
+  year: string;
+  rank: string;
+  team?: string;
+  scale?: string;
+  work?: string;
+  role?: string;
+  details: string[];
+  links: { label: string; url: string }[];
+  highlight?: boolean;
+}
+
+type RawEvent = Partial<EventRecord> & { name: string; year: string; rank: string };
+const toEvent = (item: RawEvent): EventRecord => ({ ...item, details: item.details ?? [], links: item.links ?? [] });
+
+export const certifications = legacyCertifications as Certification[];
+export const languages = legacyLanguages as Language[];
+export const programs = legacyPrograms as Program[];
+export const ctfs = (legacyCtfs as RawEvent[]).map(toEvent);
+export const hackathons = (legacyHackathons as RawEvent[]).map(toEvent);
+
+// ---- トップのハイライト ----
 
 export interface Highlight {
   /** 2025年度 など */
@@ -106,20 +181,14 @@ export interface Highlight {
   name: string;
 }
 
-type RawCertification = { name: string; year: string; status: string; highlight?: boolean };
-type RawProgram = { name: string; year: string; label: string; highlight?: boolean };
-type RawCtf = { name: string; year: string; rank: string; highlight?: boolean };
-
 /** ゲーム版で highlight: true を付けた実績（資格 → 研修 → CTF の順） */
 export const highlights: Highlight[] = [
-  ...(legacyCertifications as RawCertification[])
+  ...certifications
     .filter((item) => item.highlight && item.status === 'done')
     // 「（SC）」のような略称は外す
     .map((item) => ({ year: item.year, result: '合格', name: item.name.replace(/（[A-Z]+）$/, '') })),
-  ...(legacyPrograms as RawProgram[])
-    .filter((item) => item.highlight)
-    .map((item) => ({ year: item.year, result: item.label, name: item.name })),
-  ...(legacyCtfs as RawCtf[])
+  ...programs.filter((item) => item.highlight).map((item) => ({ year: item.year, result: item.label, name: item.name })),
+  ...ctfs
     .filter((item) => item.highlight)
     // 「1位 / 2人チーム」の順位だけを出す
     .map((item) => ({ year: item.year, result: item.rank.split('/')[0]!.trim(), name: item.name })),
