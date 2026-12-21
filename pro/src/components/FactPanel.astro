@@ -1,0 +1,66 @@
+---
+// 作品の「形態・分類・技術」や、記事の「サイト情報」のような短い情報の一覧。
+// 枠や縦線で囲まず、項目どうしの間隔で区切る（近いものはまとまって見える：近接の原則）。
+// 下に1本だけ線を引き、ページの見出し部分と本文を分ける。tags を付けた項目は、値を1つずつタグにする。
+export interface Fact {
+  label: string;
+  values: { text: string; href?: string }[];
+  tags?: boolean;
+}
+
+interface Props {
+  facts: Fact[];
+}
+
+const { facts } = Astro.props;
+const visible = facts.filter((fact) => fact.values.length > 0);
+---
+
+<dl class="facts">
+  {
+    visible.map((fact) => (
+      <div class="facts__item">
+        <dt class="meta">{fact.label}</dt>
+        <dd>
+          {fact.tags ? (
+            <ul class="tag-list">
+              {fact.values.map((value) => (
+                <li>{value.href ? <a href={value.href}>{value.text}</a> : value.text}</li>
+              ))}
+            </ul>
+          ) : (
+            fact.values.map((value, index) => [
+              index > 0 && ' · ',
+              value.href ? <a href={value.href}>{value.text}</a> : value.text,
+            ])
+          )}
+        </dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px 56px;
+    margin: 32px 0 0;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .facts__item {
+    min-width: 0;
+  }
+
+  .facts dt {
+    margin-bottom: 8px;
+  }
+
+  .facts dd {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+</style>

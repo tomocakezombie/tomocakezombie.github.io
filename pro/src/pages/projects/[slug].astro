@@ -4,6 +4,7 @@ import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DemoVideo from '../../components/DemoVideo.astro';
 import Description from '../../components/Description.astro';
+import FactPanel, { type Fact } from '../../components/FactPanel.astro';
 import PostList from '../../components/PostList.astro';
 import { categoryLabel, projects, type Project } from '../../lib/projects';
 
@@ -21,16 +22,21 @@ interface Props {
 
 const { project, previous, next } = Astro.props;
 
-const facts = [
-  { label: '形態', value: project.context },
-  { label: '分類', value: project.categories.map(categoryLabel).join(' · ') },
-  { label: '技術', value: project.tech.join(' · ') },
-].filter((fact) => fact.value);
-
 const links = [
-  { label: 'GitHub', href: project.github },
-  { label: 'デモ', href: project.demo },
+  { text: 'GitHub ↗', href: project.github },
+  { text: 'デモ ↗', href: project.demo },
 ].filter((link) => link.href);
+
+const facts: Fact[] = [
+  { label: '形態', values: project.context ? [{ text: project.context }] : [] },
+  {
+    label: '分類',
+    values: project.categories.map((id) => ({ text: categoryLabel(id), href: `/projects/category/${id}/` })),
+    tags: true,
+  },
+  { label: '技術', values: project.tech.map((text) => ({ text })), tags: true },
+  { label: 'リンク', values: links },
+];
 ---
 
 <BaseLayout title={project.title} description={project.summary} current="projects">
@@ -44,26 +50,7 @@ const links = [
   <h1 class="page-title">{project.title}</h1>
   <p class="lead">{project.summary}</p>
 
-  <dl class="facts">
-    {
-      facts.map((fact) => (
-        <div>
-          <dt class="mono muted">{fact.label}</dt>
-          <dd>{fact.value}</dd>
-        </div>
-      ))
-    }
-    {
-      links.length > 0 && (
-        <div>
-          <dt class="mono muted">リンク</dt>
-          <dd>
-            {links.map((link, index) => [index > 0 && ' · ', <a href={link.href}>{link.label} ↗</a>])}
-          </dd>
-        </div>
-      )
-    }
-  </dl>
+  <FactPanel facts={facts} />
 
   {
     project.videoUrl ? (
@@ -118,7 +105,7 @@ const links = [
     {
       previous ? (
         <a href={`/projects/${previous.slug}/`} rel="prev">
-          <span class="mono muted">← 前の作品</span>
+          <span class="meta">← 前の作品</span>
           {previous.title}
         </a>
       ) : (
@@ -128,7 +115,7 @@ const links = [
     {
       next && (
         <a class="pager__next" href={`/projects/${next.slug}/`} rel="next">
-          <span class="mono muted">次の作品 →</span>
+          <span class="meta">次の作品 →</span>
           {next.title}
         </a>
       )
@@ -153,22 +140,6 @@ const links = [
   .breadcrumb li + li::before {
     content: '/';
     margin-inline: 12px;
-  }
-
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px 56px;
-    margin: 32px 0 0;
-  }
-
-  .facts dt {
-    font-size: 12px;
-  }
-
-  .facts dd {
-    margin: 0;
-    font-size: 15px;
   }
 
   .still {
@@ -214,7 +185,7 @@ const links = [
 
   .pager span {
     display: block;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .pager__next {

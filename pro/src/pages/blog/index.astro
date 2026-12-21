@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogBrowser from '../../components/BlogBrowser.astro';
+---
+
+<BaseLayout title="ブログ" description="tomocakezombie のブログです。技術メモや活動記録をまとめています。" current="blog">
+  <h1 class="page-title">ブログ</h1>
+  <p class="lead">技術メモや活動記録などをまとめていく予定です．</p>
+  <BlogBrowser active={null} />
+</BaseLayout>

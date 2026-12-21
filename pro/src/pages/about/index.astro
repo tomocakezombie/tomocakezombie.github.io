@@ -1,0 +1,165 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { aboutLead, aboutSections, profileFacts, skills, timeline } from '../../data/about';
+import { profile } from '../../data/profile';
+// プロフィール画像はゲーム版と同じもの（ドット絵）
+import profileImage from '../../../../public/assets/img/about/profile.png';
+
+const icon: ImageMetadata = profileImage;
+---
+
+<BaseLayout title="自己紹介" description="tomocakezombie の自己紹介ページです。所属や普段の活動について紹介しています。" current="about">
+  <h1 class="page-title">自己紹介</h1>
+  <p class="lead">{aboutLead}</p>
+
+  <section class="profile" aria-label="プロフィール">
+    <!-- ドット絵は縮小するとにじむので、元の大きさ（220px）のまま PNG で出し、ちょうど半分の 110px で表示する -->
+    <Image class="profile__icon" src={icon} alt="プロフィール画像（ハムスターのドット絵）" width={icon.width} height={icon.height} format="png" />
+    <div>
+      <p class="profile__name">{profile.name}</p>
+      <dl class="profile__facts">
+        {
+          profileFacts.map((fact) => (
+            <div>
+              <dt class="meta">{fact.label}</dt>
+              <dd>
+                {fact.value.map((line, index) => (index === 0 ? line : [<br />, line]))}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="timeline-title">
+    <h2 id="timeline-title" class="section-title">経歴</h2>
+    <ol class="timeline">
+      {
+        timeline.map((item) => (
+          <li>
+            <span class="timeline__period meta">{item.period}</span>
+            <span class="timeline__name">{item.name}</span>
+            <span class="timeline__role muted">{item.role}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  {
+    aboutSections.map((section, index) => (
+      <section class="section" aria-labelledby={`about-${index}`}>
+        <h2 id={`about-${index}`} class="section-title">
+          {section.title}
+        </h2>
+        <div class="text">
+          {section.paragraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="section" aria-labelledby="skills-title">
+    <h2 id="skills-title" class="section-title">主に携わっている技術</h2>
+    <ul class="skills tag-list">
+      {skills.map((skill) => <li>{skill}</li>)}
+    </ul>
+  </section>
+</BaseLayout>
+
+<style>
+  .profile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px 40px;
+    margin-top: 48px;
+    padding-top: 40px;
+    border-top: 1px solid var(--line);
+  }
+
+  .profile__icon {
+    width: 110px;
+    height: 110px;
+    border: 1px solid var(--line);
+    /* ドット絵がぼやけないように拡大する */
+    image-rendering: pixelated;
+  }
+
+  .profile__name {
+    margin: 0 0 16px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .profile__facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 8px 24px;
+    margin: 0;
+  }
+
+  .profile__facts > div {
+    display: contents;
+  }
+
+  .profile__facts dt {
+    font-size: 13px;
+    line-height: 2.2;
+  }
+
+  .profile__facts dd {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .timeline {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .timeline li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 24px;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .timeline__period {
+    width: 120px;
+    font-size: 13px;
+  }
+
+  .timeline__name {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .timeline__role {
+    font-size: 14px;
+  }
+
+  .text {
+    max-width: 720px;
+    font-size: 16px;
+  }
+
+  .text p {
+    margin: 0;
+  }
+
+  .text p + p {
+    margin-top: 0.8em;
+  }
+
+</style>

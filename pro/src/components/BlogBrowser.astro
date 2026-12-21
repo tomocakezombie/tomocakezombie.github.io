@@ -1,0 +1,45 @@
+---
+// ブログの記事一覧とタグの絞り込み（仕組みは作品一覧の ProjectBrowser.astro と同じ）
+//   - タグごとのページ /blog/tags/<タグ>/ をビルド時に生成し、ボタンはそこへのリンクにする
+//   - ゲーム版のタグのリンク（/blog/?tag=タグ）で来た場合も、JS が動けばそのタグで絞り込む
+import FilterLinks, { type FilterLink } from './FilterLinks.astro';
+import PostList from './PostList.astro';
+import { posts } from '../lib/legacy-content';
+import { tagHref, tags } from '../lib/blog';
+
+interface Props {
+  /** 絞り込み中のタグ。null ならすべて */
+  active: string | null;
+}
+
+const { active } = Astro.props;
+const filters: FilterLink[] = [
+  { value: 'all', label: 'すべて', count: posts.length, href: '/blog/', title: 'ブログ' },
+  ...tags.map(({ tag, count }) => ({ value: tag, label: tag, count, href: tagHref(tag), title: `「${tag}」の記事` })),
+];
+---
+
+<div data-blog-browser>
+  <FilterLinks label="タグで絞り込み" filters={filters} active={active ?? 'all'} />
+  <div class="posts">
+    <PostList posts={posts} filterable activeTag={active} showDescription />
+  </div>
+</div>
+
+<script>
+  import { enhanceLinkFilter } from '../scripts/link-filter';
+
+  const root = document.querySelector<HTMLElement>('[data-blog-browser]');
+  if (root) {
+    const filter = enhanceLinkFilter(root);
+    // ゲーム版の形の URL（/blog/?tag=タグ）は、タグのページの URL に書き換える
+    const tag = new URLSearchParams(location.search).get('tag');
+    if (tag) filter.select(tag, 'replace');
+  }
+</script>
+
+<style>
+  .posts {
+    margin-top: 40px;
+  }
+</style>

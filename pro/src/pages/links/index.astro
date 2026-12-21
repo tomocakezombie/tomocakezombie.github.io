@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { linkGroups, linksLead } from '../../data/links';
+
+const host = (url: string) => new URL(url).host;
+---
+
+<BaseLayout
+  title="外部リンク"
+  description="tomocakezombie の外部リンク集です。GitHub や所属サークル、学内サイトへのリンクをまとめています。"
+  current="links"
+>
+  <h1 class="page-title">外部リンク</h1>
+  <p class="lead">{linksLead}</p>
+
+  {
+    linkGroups.map((group, index) => (
+      <section class="section" aria-labelledby={`links-${index}`}>
+        <h2 id={`links-${index}`} class="section-title">
+          {group.title}
+        </h2>
+        <ul class="links">
+          {group.links.map((link) => (
+            <li>
+              <a href={link.href}>
+                <span class="links__label meta">{link.label}</span>
+                <span class="links__body">
+                  <span class="links__title">{link.title} ↗</span>
+                  <span class="links__meta meta">
+                    {host(link.href)}
+                    {link.date && ` · ${link.date} 確認`}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>
+
+<style>
+  .links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .links li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .links a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 24px;
+    padding-block: 20px;
+    text-decoration: none;
+  }
+
+  .links__label {
+    width: 120px;
+    font-size: 13px;
+  }
+
+  .links__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 360px;
+  }
+
+  .links__title {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .links__meta {
+    font-size: 13px;
+  }
+</style>

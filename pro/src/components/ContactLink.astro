@@ -1,0 +1,28 @@
+---
+// 連絡先のリンク。href のないもの（準備中）は、リンクにせず薄い文字で出す
+import type { ContactLink } from '../data/profile';
+
+interface Props {
+  link: ContactLink;
+}
+
+const { link } = Astro.props;
+---
+
+{
+  link.href ? (
+    <a href={link.href}>{link.label}</a>
+  ) : (
+    <span class="contact-disabled">
+      {link.label}
+      <span class="visually-hidden">（準備中）</span>
+    </span>
+  )
+}
+
+<style>
+  .contact-disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+</style>

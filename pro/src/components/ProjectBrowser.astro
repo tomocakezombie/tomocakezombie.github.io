@@ -7,6 +7,7 @@
 //   - JS が動けば、リンクの移動を止めてその場で表示を切り替え、URL だけ書き換える（再読み込みなし）。
 //   - どのページにも全作品のカードがあり、対象外のカードは hidden 属性で隠している。
 //     そのため JS は「hidden を付け外しするだけ」で済み、描画用のデータを持たない。
+import FilterLinks, { type FilterLink } from './FilterLinks.astro';
 import ProjectCard from './ProjectCard.astro';
 import { projects, categories } from '../lib/projects';
 import type { CategoryId } from '../data/projects-meta';
@@ -17,51 +18,29 @@ interface Props {
 }
 
 const { active } = Astro.props;
-const filters = [
-  { id: 'all', label: 'すべて', count: projects.length, href: '/projects/', title: '作品' },
+const filters: FilterLink[] = [
+  { value: 'all', label: 'すべて', count: projects.length, href: '/projects/', title: '作品' },
   ...categories.map((category) => ({
-    id: category.id,
+    value: category.id,
     label: category.label,
     count: category.count,
     href: `/projects/category/${category.id}/`,
     title: `${category.label}の作品`,
   })),
 ];
-const activeId = active ?? 'all';
-const visibleCount = filters.find((filter) => filter.id === activeId)!.count;
 ---
 
 <div data-project-browser>
-  <div class="filter">
-    <nav aria-label="分類で絞り込み">
-      <ul>
-        {
-          filters.map((filter) => (
-            <li>
-              <a
-                href={filter.href}
-                data-category={filter.id}
-                data-title={filter.title}
-                aria-current={filter.id === activeId ? 'page' : undefined}
-              >
-                {filter.label}（{filter.count}）
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
-    <p class="filter__status mono muted" aria-live="polite" data-status>{visibleCount} 件</p>
-  </div>
+  <FilterLinks label="分類で絞り込み" filters={filters} active={active ?? 'all'} />
 
   <ul class="grid">
     {
       projects.map((project) => (
-        <li data-categories={project.categories.join(' ')} hidden={active !== null && !project.categories.includes(active)}>
-          <ProjectCard
-            project={project}
-            sizes="(min-width: 1120px) 340px, (min-width: 720px) 45vw, 100vw"
-          />
+        <li
+          data-filter-values={JSON.stringify(project.categories)}
+          hidden={active !== null && !project.categories.includes(active)}
+        >
+          <ProjectCard project={project} sizes="(min-width: 1120px) 340px, (min-width: 720px) 45vw, 100vw" />
         </li>
       ))
     }
@@ -69,92 +48,13 @@ const visibleCount = filters.find((filter) => filter.id === activeId)!.count;
 </div>
 
 <script>
+  import { enhanceLinkFilter } from '../scripts/link-filter';
+
   const root = document.querySelector<HTMLElement>('[data-project-browser]');
-  if (root) {
-    const links = [...root.querySelectorAll<HTMLAnchorElement>('a[data-category]')];
-    const items = [...root.querySelectorAll<HTMLElement>('[data-categories]')];
-    const status = root.querySelector<HTMLElement>('[data-status]');
-    const siteName = document.title.split(' - ').pop();
-
-    const apply = (category: string) => {
-      let count = 0;
-      for (const item of items) {
-        const visible = category === 'all' || (item.dataset.categories ?? '').split(' ').includes(category);
-        item.hidden = !visible;
-        if (visible) count += 1;
-      }
-      for (const link of links) {
-        if (link.dataset.category === category) {
-          link.setAttribute('aria-current', 'page');
-          document.title = `${link.dataset.title} - ${siteName}`;
-        } else {
-          link.removeAttribute('aria-current');
-        }
-      }
-      if (status) status.textContent = `${count} 件`;
-    };
-
-    root.addEventListener('click', (event) => {
-      const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-category]');
-      // 新しいタブで開く操作（Ctrl / ⌘ クリックなど）は、普通のリンクとして扱う
-      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (link.getAttribute('aria-current') === 'page') return;
-      history.pushState(null, '', link.href);
-      apply(link.dataset.category ?? 'all');
-    });
-
-    // ブラウザの「戻る」「進む」
-    addEventListener('popstate', () => {
-      const link = links.find((item) => new URL(item.href).pathname === location.pathname);
-      apply(link?.dataset.category ?? 'all');
-    });
-  }
+  if (root) enhanceLinkFilter(root);
 </script>
 
 <style>
-  .filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 16px;
-    margin-top: 48px;
-  }
-
-  .filter ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .filter a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 18px;
-    border: 1px solid var(--fg);
-    border-radius: 999px;
-    font-size: 14px;
-    text-decoration: none;
-  }
-
-  .filter a[aria-current='page'] {
-    background: var(--fg);
-    color: var(--bg);
-  }
-
-  .filter a[aria-current='page']:hover {
-    opacity: 1;
-  }
-
-  .filter__status {
-    margin: 0 0 0 auto;
-    font-size: 13px;
-  }
-
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));

@@ -1,4 +1,4 @@
-// 文中の **太字**・`コード`・[ラベル](URL) を部品に分ける（書き方はゲーム版の drafts/README.md と同じ）
+// 文中の `コード`・[ラベル](URL)・**太字** を部品に分ける（規則はゲーム版の src/components/inline.mjs と同じ）
 // HTML として埋め込まず、Inline.astro で要素として描画するので、本文に < などが含まれていても安全。
 import { gameUrl } from './legacy-content';
 
@@ -8,15 +8,19 @@ export type InlineToken =
   | { type: 'code'; text: string }
   | { type: 'link'; text: string; href: string; external: boolean };
 
-const PATTERN = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
+const PATTERN = /`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*/g;
 
-// リンク先は http(s)・mailto と、サイト内のパスだけを許す（javascript: などは文字として出す）
+// 通常版にもあるページ。これ以外のサイト内のパス（/record/ など）はゲーム版にだけある
+const PRO_PATHS = ['/projects/', '/blog/', '/about/', '/achievements/', '/links/'];
+
+// リンク先は http(s)・mailto・サイト内のパス・ページ内リンクだけを許す（javascript: などは文字として出す）
 const resolveHref = (href: string): { href: string; external: boolean } | undefined => {
   if (/^https?:\/\//.test(href)) return { href, external: true };
-  if (href.startsWith('mailto:')) return { href, external: false };
+  if (href.startsWith('mailto:') || href.startsWith('#')) return { href, external: false };
   if (href.startsWith('/')) {
-    // 作品ページは通常版にもある。ほかのページは今はゲーム版にだけある
-    return href.startsWith('/projects/') ? { href, external: false } : { href: gameUrl(href), external: true };
+    return href === '/' || PRO_PATHS.some((path) => href.startsWith(path))
+      ? { href, external: false }
+      : { href: gameUrl(href), external: true };
   }
   return undefined;
 };
@@ -26,9 +30,9 @@ export const tokenizeInline = (source: string): InlineToken[] => {
   let last = 0;
   for (const match of source.matchAll(PATTERN)) {
     if (match.index > last) tokens.push({ type: 'text', text: source.slice(last, match.index) });
-    const [whole, strong, code, label, href] = match;
-    if (strong !== undefined) tokens.push({ type: 'strong', text: strong });
-    else if (code !== undefined) tokens.push({ type: 'code', text: code });
+    const [whole, code, label, href, strong] = match;
+    if (code !== undefined) tokens.push({ type: 'code', text: code });
+    else if (strong !== undefined) tokens.push({ type: 'strong', text: strong });
     else {
       const resolved = resolveHref(href!);
       tokens.push(resolved ? { type: 'link', text: label!, ...resolved } : { type: 'text', text: whole });

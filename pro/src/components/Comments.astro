@@ -1,0 +1,82 @@
+---
+// 記事のコメント欄（giscus。GitHub Discussions を使う）
+//   - ゲーム版と同じ設定（data-mapping="pathname"）なので、URL のパスが同じ記事は、両サイトで同じコメントが出る。
+//   - 外部のスクリプトなので、コメント欄が画面に近づいてから読み込む（記事を開いた直後の通信と処理を減らす）。
+//   - JS が動かないときは、GitHub Discussions へのリンクだけを出す。
+const DISCUSSIONS = 'https://github.com/tomocakezombie/tomocakezombie.github.io/discussions';
+---
+
+<section class="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title" class="comments__title">コメント</h2>
+  <p class="muted">コメントとリアクション（いいね）には，GitHub のアカウントが必要です．</p>
+  <div class="giscus" data-giscus></div>
+  <p class="comments__fallback" data-giscus-fallback>
+    <a href={DISCUSSIONS}>GitHub Discussions でコメントを見る ↗</a>
+  </p>
+</section>
+
+<script>
+  const container = document.querySelector<HTMLElement>('[data-giscus]');
+  if (container) {
+    const load = () => {
+      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      const script = document.createElement('script');
+      script.src = 'https://giscus.app/client.js';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      const attributes = {
+        'data-repo': 'tomocakezombie/tomocakezombie.github.io',
+        'data-repo-id': 'R_kgDOSw2RJg',
+        'data-category': 'Announcements',
+        'data-category-id': 'DIC_kwDOSw2RJs4DIgUi',
+        'data-mapping': 'pathname',
+        'data-strict': '0',
+        'data-reactions-enabled': '1',
+        'data-emit-metadata': '0',
+        'data-input-position': 'bottom',
+        'data-theme': dark ? 'noborder_dark' : 'noborder_light',
+        'data-lang': 'ja',
+      };
+      for (const [name, value] of Object.entries(attributes)) script.setAttribute(name, value);
+      container.after(script);
+      document.querySelector<HTMLElement>('[data-giscus-fallback]')?.setAttribute('hidden', '');
+    };
+    // 画面の 600px 手前まで来たら読み込む
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          load();
+        }
+      },
+      { rootMargin: '600px 0px' },
+    );
+    observer.observe(container);
+  }
+</script>
+
+<style>
+  .comments {
+    margin-top: var(--section-gap);
+    padding-top: 48px;
+    border-top: 1px solid var(--line);
+  }
+
+  .comments__title {
+    margin: 0 0 8px;
+    font-size: 24px;
+  }
+
+  .comments p {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .comments p.comments__fallback {
+    margin-top: 16px;
+  }
+
+  .giscus {
+    margin-top: 24px;
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import { gameUrl } from '../lib/legacy-content';
+import ContactLink from '../components/ContactLink.astro';
 import { contactLinks, profile } from '../data/profile';
 
 interface Props {
@@ -8,20 +9,20 @@ interface Props {
   /** ゲーム版で同じ内容を見られるパス。既定はこのページと同じパス */
   gamePath?: string;
   /** メニューで「今いるページ」として示す項目 */
-  current?: 'projects';
+  current?: 'about' | 'projects' | 'achievements' | 'blog' | 'links';
 }
 
 const { title, description = profile.description, gamePath = Astro.url.pathname, current } = Astro.props;
 const pageTitle = title ? `${title} - ${profile.name}` : profile.name;
 const gameVersionUrl = gameUrl(gamePath);
 
-// 通常版にまだないページは、ゲーム版のページへ案内する
 const navItems = [
-  { label: '自己紹介', href: gameUrl('/about/'), external: true },
+  { label: '自己紹介', href: '/about/', key: 'about' },
   { label: '作品', href: '/projects/', key: 'projects' },
-  { label: '実績', href: gameUrl('/achievements/'), external: true },
-  { label: 'ブログ', href: gameUrl('/blog/'), external: true },
-  { label: 'リンク', href: gameUrl('/links/'), external: true },
+  { label: '実績', href: '/achievements/', key: 'achievements' },
+  { label: 'ブログ', href: '/blog/', key: 'blog' },
+  // 「リンク」だけだと行き先が伝わらない（Lighthouse の link-text）ので「外部リンク」にする
+  { label: '外部リンク', href: '/links/', key: 'links' },
 ];
 ---
 
@@ -42,23 +43,37 @@ const navItems = [
   </head>
   <body>
     <a class="skip-link" href="#main">本文へ移動</a>
-    <header class="site-header container">
-      <a class="site-header__name" href="/">{profile.name}</a>
-      <nav class="site-nav" aria-label="メイン">
-        <ul>
+    <!--
+      ヘッダー：左にサイト名、右上に外部リンクとゲーム版への切り替え、右下にページのメニュー。
+      HTML の順番（読み上げの順番）は サイト名 → メニュー → 連絡先とゲーム版。配置は CSS Grid で決める。
+    -->
+    <header class="site-header">
+      <div class="site-header__inner container">
+        <a class="site-header__name" href="/">{profile.name}</a>
+        <nav class="site-nav" aria-label="メイン">
+          <ul>
+            {
+              navItems.map((item) => (
+                <li>
+                  <a href={item.href} aria-current={item.key === current ? 'page' : undefined}>
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <ul class="site-utility" aria-label="連絡先とゲーム版">
           {
-            navItems.map((item) => (
+            contactLinks.map((link) => (
               <li>
-                <a href={item.href} aria-current={item.key && item.key === current ? 'page' : undefined}>
-                  {item.label}
-                  {item.external && <span class="visually-hidden">（ゲーム版）</span>}
-                </a>
+                <ContactLink link={link} />
               </li>
             ))
           }
-          <li class="site-nav__switch"><a href={gameVersionUrl}>ゲーム版で見る ↗</a></li>
+          <li class="site-utility__switch"><a href={gameVersionUrl}>ゲーム版で見る ↗</a></li>
         </ul>
-      </nav>
+      </div>
     </header>
     <main id="main" class="container">
       <slot />
@@ -70,7 +85,7 @@ const navItems = [
           {
             contactLinks.map((link) => (
               <li>
-                <a href={link.href}>{link.label}</a>
+                <ContactLink link={link} />
               </li>
             ))
           }
@@ -150,6 +165,10 @@ const navItems = [
     font-size: 0.9em;
   }
 
+  main {
+    padding-top: clamp(40px, 6vw, 64px);
+  }
+
   .container {
     max-width: 1120px;
     margin-inline: auto;
@@ -158,6 +177,33 @@ const navItems = [
 
   .mono {
     font-family: var(--font-mono);
+  }
+
+  /* 日付・分類・補足などのメタ情報。本文と同じ書体で小さく灰色にし、数字の幅をそろえる
+     （等幅フォントはコードだけに使う） */
+  .meta {
+    color: var(--muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 技術や分類のタグ */
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-list > li {
+    padding: 1px 10px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: nowrap;
   }
 
   .muted {
@@ -186,33 +232,79 @@ const navItems = [
     padding: 8px 16px;
   }
 
-  /* ヘッダー：メニューを右上に、サイト名をその下の左に置く（読み上げ順はサイト名 → メニュー） */
+  /*
+    ヘッダー（IPA のサイトのような2段構成）
+      広い画面：サイト名 | 外部リンク（右上）
+                サイト名 | メニュー（右下）
+      狭い画面：外部リンク → サイト名 → メニュー の3段
+  */
+  /* ヘッダーと本文の境目に、フッターの上と同じ線を画面の端から端まで引く */
   .site-header {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: clamp(32px, 6vw, 64px);
-    padding-top: 12px;
-    padding-bottom: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .site-header__inner {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'name utility'
+      'name nav';
+    align-items: center;
+    column-gap: 32px;
+    row-gap: 8px;
+    padding-top: 20px;
+    padding-bottom: 24px;
   }
 
   .site-header__name {
-    align-self: flex-start;
-    font-size: 24px;
+    grid-area: name;
+    font-size: 26px;
     font-weight: 700;
     letter-spacing: -0.02em;
+    line-height: 1.3;
     text-decoration: none;
   }
 
+  .site-utility,
   .site-nav ul {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: flex-end;
-    gap: 0 clamp(16px, 3vw, 32px);
+    align-items: center;
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 14px;
+  }
+
+  .site-utility {
+    grid-area: utility;
+    justify-self: end;
+    gap: 0 20px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .site-utility a {
+    display: inline-block;
+    padding-block: 2px;
+    text-decoration: none;
+  }
+
+  /* ゲーム版への切り替えは、外部リンクと線で区切る（IPA の「English」の位置） */
+  .site-utility__switch {
+    padding-left: 20px;
+    border-left: 1px solid var(--line);
+  }
+
+  .site-nav {
+    grid-area: nav;
+    justify-self: end;
+  }
+
+  .site-nav ul {
+    justify-content: flex-end;
+    gap: 0 clamp(20px, 3vw, 36px);
+    font-size: 15px;
+    font-weight: 600;
   }
 
   .site-nav a {
@@ -223,12 +315,34 @@ const navItems = [
 
   .site-nav a[aria-current='page'] {
     text-decoration: underline;
-    text-underline-offset: 0.4em;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.5em;
   }
 
-  .site-nav__switch {
-    font-size: 13px;
-    color: var(--muted);
+  @media (max-width: 720px) {
+    .site-header__inner {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        'utility'
+        'name'
+        'nav';
+      row-gap: 12px;
+      padding-top: 12px;
+      padding-bottom: 20px;
+    }
+
+    .site-header__name {
+      margin-top: 8px;
+      font-size: 24px;
+    }
+
+    .site-nav {
+      justify-self: start;
+    }
+
+    .site-nav ul {
+      justify-content: flex-start;
+    }
   }
 
   .site-footer {

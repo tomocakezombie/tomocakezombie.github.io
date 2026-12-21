@@ -1,0 +1,85 @@
+---
+// 記事のコードブロック。色付けはビルド時に行う（Shiki。ブラウザでは JS を使わない）
+// 明るい配色は、文字のコントラストが 4.5:1 以上になる高コントラスト版を使う（github-light はオレンジが足りない）
+// コピーボタンは JS がないと動かないので、最初は hidden にしておき、JS が動いたときだけ出す。
+import { Code } from 'astro:components';
+
+interface Props {
+  code: string;
+  lang?: string;
+}
+
+// 記事で使っている言語。知らない言語名は、エラーにせずに色なしで表示する
+const KNOWN = new Set(['bash', 'sh', 'shell', 'c', 'cpp', 'python', 'js', 'javascript', 'ts', 'typescript', 'json', 'html', 'css', 'php', 'sql', 'yaml']);
+const { code, lang } = Astro.props;
+const resolved = lang && KNOWN.has(lang) ? lang : 'plaintext';
+---
+
+<div class="code">
+  <div class="code__bar">
+    <span class="mono muted">{lang ?? 'text'}</span>
+    <button class="code__copy" type="button" data-copy-code hidden>コピー</button>
+  </div>
+  <Code code={code} lang={resolved as 'plaintext'} themes={{ light: 'github-light-high-contrast', dark: 'github-dark' }} defaultColor="light" />
+</div>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-code]')) {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const code = button.closest('.code')?.querySelector('pre')?.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(code);
+        button.textContent = 'コピーしました';
+      } catch {
+        button.textContent = 'コピーできません';
+      }
+      setTimeout(() => {
+        button.textContent = 'コピー';
+      }, 1500);
+    });
+  }
+</script>
+
+<style>
+  .code {
+    border: 1px solid var(--line);
+  }
+
+  .code__bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 4px 4px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+
+  .code__copy {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .code :global(pre) {
+    margin: 0;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  /* Shiki の2つの配色のうち、ダークモードでは dark 側を使う */
+  @media (prefers-color-scheme: dark) {
+    .code :global(.astro-code),
+    .code :global(.astro-code span) {
+      color: var(--shiki-dark) !important;
+      background-color: var(--shiki-dark-bg) !important;
+    }
+  }
+</style>
