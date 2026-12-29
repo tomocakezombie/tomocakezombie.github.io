@@ -106,9 +106,6 @@ export interface Post {
   body: BlogBlock[];
 }
 
-// 記事の分類には使っているが、読む人に見せる意味のないタグ
-const HIDDEN_TAGS = new Set(['md']);
-
 type RawPost = Partial<Post> & { slug: string; title: string; date: string };
 
 /** 新しい順 */
@@ -117,7 +114,8 @@ export const posts: Post[] = (legacyPosts as RawPost[])
     slug: post.slug,
     title: post.title,
     date: post.date,
-    tags: (post.tags ?? []).filter((tag) => !HIDDEN_TAGS.has(tag)),
+    // タグはゲーム版の src/pages/blog/_tags.mjs の一覧から選んだもの（_posts.mjs で確認済み）
+    tags: post.tags ?? [],
     description: post.description ?? '',
     url: `/blog/post/${post.slug}/`,
     site: post.site,

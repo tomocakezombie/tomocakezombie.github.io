@@ -25,7 +25,7 @@
 | `slug` | 必須 | URL に使う名前（小文字の英数字とハイフン）。例: `my-first-site` |
 | `title` | 必須 | 記事タイトル |
 | `date` | 必須 | `2026-10-07` の形式 |
-| `tags` | 任意 | `,` 区切り |
+| `tags` | 任意 | `,` 区切り。`src/pages/blog/_tags.mjs` の一覧（セキュリティ / CTF / Web / ゲーム / チーム開発 / 雑記）から選ぶ。一覧にないタグがあるとビルドが止まる |
 | `description` | 任意 | 一覧に出る概要 |
 | `site.name` | 任意 | サイト情報の枠を出すときに書く（これがあると枠が出る） |
 | `site.url` `site.role` `site.period` | 任意 | サイトの URL、役割、期間 |

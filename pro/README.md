@@ -1,10 +1,11 @@
 # 通常版ポートフォリオ（pro/）
 
-ゲーム版（リポジトリ直下、GitHub Pages）と同じコンテンツを、シンプルなデザインで見せるサイトです。
+ゲーム版（リポジトリ直下、GitHub Pages）と同じコンテンツを、白黒を基調にしたシンプルなデザインで見せるサイトです。
 
-- 公開 URL（予定）: https://portfolio.tomocakezombie.workers.dev/
-- 配信: Cloudflare Workers（静的ファイル + 必要なページだけその場で描画）
+- URL: https://portfolio.tomocakezombie.workers.dev/
+- 配信: Cloudflare Workers（今はすべてのページが静的ファイル）
 - フレームワーク: Astro 7 + `@astrojs/cloudflare` v15
+- リポジトリ全体の説明と、コンテンツを変えるときの一覧は [../README.md](../README.md) にあります。
 
 ゲーム版とは独立した npm プロジェクトです（`package.json` と `node_modules` は別）。ゲーム版のビルドには影響しません。
 
@@ -15,41 +16,65 @@
 ```bash
 npm install
 npm run dev        # 開発サーバー（http://localhost:4321）
+npm run check      # 型チェック
 npm run build      # ビルド（出力先は .cloudflare/output/。dist/ ではない）
 npm run preview    # ビルド結果を Workers と同じ実行環境（workerd）で確認
-npm run check      # 型チェック
-npm run deploy     # Cloudflare にデプロイ（npx cf auth login でログインしてから）
+npm run deploy     # 手元から Cloudflare にデプロイ（普段は使わない。下の「デプロイ」を参照）
 ```
 
-## 設定ファイル
+## デプロイ
 
-| ファイル | 役割 |
+`main` に push すると、Cloudflare の Workers Builds が自動でビルドしてデプロイします。設定は Cloudflare のダッシュボード（portfolio → 設定 → ビルド）にあります。
+
+| 項目 | 値 |
 |---|---|
-| `astro.config.mjs` | Astro の設定。既定はすべてのページをビルド時に生成（SSG） |
-| `cloudflare.config.ts` | Worker 名・互換性の日付・静的ファイルの扱い。`@astrojs/cloudflare` v15 からは `wrangler.jsonc` ではなくこのファイルを使う |
-| `public/_headers` | 静的ファイルのレスポンスヘッダー（noindex・セキュリティ・キャッシュ） |
+| ルートディレクトリ | `pro` |
+| ビルドコマンド | `npx cf build` |
+| デプロイコマンド | `npx cf deploy --prebuilt` |
+| 本番ブランチ | `main` |
+| 監視パス | [../README.md](../README.md) の「デプロイ」を参照 |
+
+監視パスに入っていないファイルだけを変えたときは、ビルドが始まりません。ダッシュボードから手動でビルドしてください。
+
+通常版が新しくゲーム版のファイルを読むようにしたときは、そのファイルを監視パスに追加します（追加はダッシュボードで行います）。
+
+## ページ
+
+| URL | ファイル | 内容 |
+|---|---|---|
+| `/` | `src/pages/index.astro` | 見出し・紹介文・ハイライト（実績）・作品4件・最新の記事3件 |
+| `/projects/` | `src/pages/projects/index.astro` | 作品一覧と分類の絞り込み |
+| `/projects/category/<id>/` | `src/pages/projects/category/[category].astro` | 分類ごとの作品一覧（絞り込みの JS がないときの行き先） |
+| `/projects/<slug>/` | `src/pages/projects/[slug].astro` | 作品詳細 |
+| `/about/` | `src/pages/about/index.astro` | 自己紹介 |
+| `/achievements/` | `src/pages/achievements/index.astro` | 実績 |
+| `/blog/` | `src/pages/blog/index.astro` | 記事一覧とタグの絞り込み |
+| `/blog/tags/<タグ>/` | `src/pages/blog/tags/[tag].astro` | タグごとの記事一覧 |
+| `/blog/post/<slug>/` | `src/pages/blog/post/[slug].astro` | 記事 |
+| `/links/` | `src/pages/links/index.astro` | 外部リンク |
+
+ヘッダー・フッター・共通の CSS は `src/layouts/BaseLayout.astro` にあります。
 
 ## ページの描画方式
 
-- 既定はビルド時に HTML を生成します（SSG）。
-- リクエストのたびに描画したいページだけ、ページの先頭に `export const prerender = false;` を書きます。
+- すべてのページをビルド時に HTML にしています（SSG）。リクエストのたびに描画したいページができたら、ページの先頭に `export const prerender = false;` を書きます。
 - JS が必要な機能は Progressive Enhancement で作ります。HTML だけで使える形を先に作り、JS はそれを便利にするだけにします。
-  - 作品の絞り込み（`src/components/ProjectBrowser.astro`）：分類ごとのページ `/projects/category/<id>/` をビルド時に生成し、ボタンはそこへのリンク。JS が動けば再読み込みせずにその場で切り替える。
-  - デモ動画（`src/components/DemoVideo.astro`）：再生ボタンを押すまで動画を読み込まない。JS がなければボタンは動画ファイルへのリンクになる。
-  - ブログのタグの絞り込み（`src/components/BlogBrowser.astro`）：作品と同じ仕組み（タグごとのページ `/blog/tags/<タグ>/`）。絞り込みの動きは `src/scripts/link-filter.ts` で共用している。ゲーム版の形の URL（`/blog/?tag=タグ`）で来た場合も、JS が動けばタグのページの URL に書き換える。
-  - コードのコピーボタン（`src/components/CodeBlock.astro`）：JS がないと動かないので、JS が動いたときだけ表示する。コードの色付けはビルド時に行う。
+  - 作品の絞り込み（`src/components/ProjectBrowser.astro`）：分類ごとのページをビルド時に作り、ボタンはそこへのリンクにする。JS が動けば、再読み込みせずにその場で切り替える。
+  - ブログのタグの絞り込み（`src/components/BlogBrowser.astro`）：作品と同じ仕組み。絞り込みの動きは `src/scripts/link-filter.ts` で共用している。ゲーム版の形の URL（`/blog/?tag=タグ`）で来た場合も、JS が動けばタグのページの URL に置き換える。
+  - デモ動画（`src/components/DemoVideo.astro`）：再生ボタンを押すまで動画を読み込まない。JS がなければ、ボタンは動画ファイルへのリンクになる。
+  - コードのコピーボタン（`src/components/CodeBlock.astro`）：JS が動いたときだけ表示する。コードの色付けはビルド時に行う。
   - コメント欄（`src/components/Comments.astro`、giscus）：画面に近づいてから外部のスクリプトを読み込む。ゲーム版と同じ設定（`data-mapping="pathname"`）なので、同じ記事には両サイトで同じコメントが出る。JS がなければ GitHub Discussions へのリンクを出す。
-- 画像は `astro:assets` でビルド時に WebP に変換し、画面幅に合わせた複数サイズを出力します。画像・動画は `/_astro/` にハッシュ付きの名前で出力されるので、1年キャッシュ（immutable）が効きます。
+- 画像は `astro:assets` でビルド時に WebP に変換し、画面幅に合わせた複数のサイズを出力します。画像・動画は `/_astro/` にハッシュ付きの名前で出力されるので、1年のキャッシュ（immutable）が効きます。
 - すべてのページが静的なうちは、リクエストが Worker のコードを通らないので、Workers の無料枠（1日あたりのリクエスト数）を消費しません。
 
 ## コンテンツ
 
-段階1では、ゲーム版のコンテンツを `src/lib/legacy-content.ts` 経由で**読み取り専用**で使っています。ゲーム版だけの項目（`quest` など）はここで捨てています。
+ゲーム版のコンテンツを、`src/lib/legacy-content.ts` 経由で**読み取り専用**で使っています。ゲーム版だけの項目（`quest` など）はここで捨てています。ゲーム版のデータの形を変えたときは、このファイルも直します。
 
-| 内容 | 元のデータ |
+| 内容 | 元のデータ（ゲーム版） |
 |---|---|
-| 作品（タイトル・説明・技術・動画・スクリーンショット） | `../src/pages/projects/_projects.mjs`、`../public/assets/` |
-| ブログ記事（本文・目次・画像） | `../src/pages/blog/_posts.mjs`、`../public/assets/img/blog/` |
+| 作品（タイトル・説明・技術・動画・スクリーンショット） | `../src/pages/projects/_projects.mjs`、`../public/assets/video/`、`../public/assets/img/projects/` |
+| ブログ記事（本文・目次・画像） | `../src/pages/blog/_posts.mjs`（`_posts.generated.mjs` を含む）、`../public/assets/img/blog/` |
 | 実績（トップのハイライトは `highlight: true` の項目） | `../src/pages/achievements/_achievements.mjs` |
 | プロフィール画像 | `../public/assets/img/about/profile.png` |
 | 作品の説明の Markdown 変換 | `../src/components/markdown.mjs` |
@@ -58,20 +83,32 @@ npm run deploy     # Cloudflare にデプロイ（npx cf auth login でログイ
 
 | ファイル | 内容 |
 |---|---|
-| `src/data/projects-meta.ts` | 作品の一行の説明・形態・分類・表示順・トップに出す作品 |
-| `src/data/profile.ts` | トップのプロフィールと連絡先 |
+| `src/data/projects-meta.ts` | 作品の一行の説明・形態・分類・サムネイルの代替テキスト・関連記事。並べた順番が作品一覧と「前の作品 / 次の作品」の順番になる。`TOP_PICKS` はトップに出す4件 |
+| `src/assets/projects/<slug>.jpg` | 作品のサムネイル（デモ動画から切り出したもの。幅 960px 程度） |
+| `src/data/profile.ts` | トップの見出し・紹介文と連絡先。見出しは文節ごとに区切って書く（その位置でだけ折り返す）。連絡先は `href` を省くと「準備中」として文字だけを出す |
 | `src/data/about.ts` | 自己紹介ページの内容（ゲーム版の `src/pages/about/index.astro` から写したもの） |
 | `src/data/links.ts` | 外部リンクページの内容（ゲーム版の `src/pages/links/index.astro` から写したもの） |
-| `src/assets/projects/<slug>.jpg` | 作品のサムネイル（デモ動画から切り出したもの） |
 
-ゲーム版に作品を追加したときは、`projects-meta.ts` とサムネイルも追加します（ないとビルド時に警告が出て、作品は一覧の最後に並びます）。
+- ゲーム版に作品を追加したときは、`projects-meta.ts` とサムネイルも追加します。ないと、ビルド時に警告が出て、作品は一覧の最後に並びます。
+- 自己紹介と外部リンクは、ゲーム版ではページに直接書かれているので、通常版に**写しています**（一時的な重複）。ゲーム版を書き換えたら、`about.ts` / `links.ts` も同じ内容に直してください。両サイトで共通のデータにする作業は #63 で進めます。
 
-自己紹介と外部リンクは、ゲーム版ではページに直接書かれているので、通常版に**写しています**（段階1の一時的な重複）。ゲーム版の自己紹介やリンク集を書き換えたら、`about.ts` / `links.ts` も合わせて直してください。段階2で共通のデータへ移します。
+## デザインの方針
 
-段階2で、両サイト共通のコンテンツの置き場所に移す予定です。
+- 白黒と灰色だけを使い、余白・文字の大きさ・太さで情報をまとめます。ダークモードにも対応しています（`prefers-color-scheme`）。
+- 色・書体・余白の変数と、共通のクラスは `src/layouts/BaseLayout.astro` にあります。
+  - `.meta`：日付・分類・補足などのメタ情報（13px・灰色・数字の幅をそろえる）
+  - `.tag-list`：技術や分類のタグ
+  - `.muted`：補足の文字色
+- 次の表現は使いません（見直しの結果、外したもの）。
+  - 等幅フォントで字間を広げた小見出し（等幅フォントはコードだけに使う）
+  - 01 / 02 のような飾りの番号
+  - 情報を枠や縦線で囲むこと（余白で区切る）
+  - 13px より小さい文字
+- 幅 390px（スマホ）で横にはみ出さないことと、JS を無効にしても読めることを確認します。
 
 ## 開発中の注意
 
-- 検索エンジンに載らないよう、`_headers` の `X-Robots-Tag: noindex` と `<meta name="robots" content="noindex">` を付けています。正式公開のときに外します。同じ内容のページは `<link rel="canonical">` でゲーム版を正としています（`BaseLayout.astro`）。
-- `favicon.svg` / `favicon.ico` はゲーム版の `public/` からコピーしたものです。
-- 開発サーバーがゲーム版のファイルを読めるように、`astro.config.mjs` の `vite.server.fs.allow` で必要なフォルダだけを許可しています（リポジトリ全体は許可しない）。
+- 検索エンジンに載らないよう、`public/_headers` の `X-Robots-Tag: noindex` と `<meta name="robots" content="noindex">` を付けています。同じ内容のページは `<link rel="canonical">` でゲーム版を正としています（`BaseLayout.astro`）。
+- `public/_headers` には、セキュリティ関係のヘッダーと、`/_astro/` の長期キャッシュの設定もあります。
+- `favicon.svg` / `favicon.ico` は、ゲーム版の `public/` からコピーしたものです。
+- 開発サーバーがゲーム版のファイルを読めるように、`astro.config.mjs` の `vite.server.fs.allow` で必要なフォルダだけを許可しています。リポジトリ全体は許可しません（リポジトリ直下には git に載せない個人のデータが置かれることがあるため）。

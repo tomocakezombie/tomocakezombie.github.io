@@ -30,3 +30,6 @@ pnpm-debug.log*
 /apple_health_export/
 
 /local_html-main
+
+# Claude Code の手元の設定（許可したコマンドなど）。スキル（.claude/skills/）は git に載せる
+/.claude/settings.local.json

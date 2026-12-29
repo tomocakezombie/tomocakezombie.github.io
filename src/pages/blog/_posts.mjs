@@ -38,6 +38,7 @@
 // drafts/ の Markdown から作った記事は _posts.generated.mjs にまとめられ、ここの記事と合わせて表示される
 // （npm run drafts で変換。書き方は drafts/README.md）。
 import { generatedPosts } from './_posts.generated.mjs';
+import { BLOG_TAGS } from './_tags.mjs';
 
 // 手書きで追加する記事（drafts/ から変換した記事は _posts.generated.mjs に入る）
 const manualPosts = [];
@@ -56,3 +57,13 @@ if (hiddenPosts.length) {
 }
 
 export const posts = allPosts.filter((post) => !post.draft);
+
+// 公開する記事のタグが、決めた一覧（_tags.mjs）の中にあるかを確かめる（表記ゆれを防ぐ）
+const unknownTags = posts.flatMap((post) =>
+  (post.tags ?? []).filter((tag) => !BLOG_TAGS.includes(tag)).map((tag) => `${post.slug}: ${tag}`),
+);
+if (unknownTags.length) {
+  throw new Error(
+    `ブログ記事のタグが src/pages/blog/_tags.mjs の一覧にありません（一覧から選ぶか、一覧に足してください）: ${unknownTags.join(', ')}`,
+  );
+}
