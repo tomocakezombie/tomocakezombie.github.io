@@ -10,13 +10,23 @@ const navItems = [
   { key: 'links', label: '外部リンク' },
   { key: 'settings', label: '設定' },
 ];
+
+// 通常版にも同じページがあればそのページへ、なければ（設定・きろく）通常版のトップへ
+const path = Astro.url.pathname;
+const PRO_PATHS = ['/', '/about/', '/projects/', '/achievements/', '/blog/', '/links/'];
+const hasProPage = PRO_PATHS.includes(path) || /^\/(projects|blog\/post)\/[^/]+\/$/.test(path);
+const proUrl = new URL(hasProPage ? path : '/', args.proSiteUrl).href;
 ---
 
 <div class="header-inner">
   <h1 class="siteName"><a href={pages.top.route}><img class="siteName__default" src={img('global/logo.png')} alt={args.siteName} /><img class="siteName__hover" src={img('global/logo-hover.png')} alt="" aria-hidden="true" /></a></h1>
-  <button class="font-toggle" type="button" aria-pressed="false" title="ドットフォントのオン／オフを切り替えます">
-    <span class="font-toggle__icon" aria-hidden="true"></span>フォント
-  </button>
+  <div class="header-tools">
+    <button class="font-toggle" type="button" aria-pressed="false" title="ドットフォントのオン／オフを切り替えます">
+      <span class="font-toggle__icon" aria-hidden="true"></span>フォント
+    </button>
+    <!-- PC ではフォントの下に置く。スマホでは幅が足りないので、メニューの中のほう（下）を出す -->
+    <a class="site-switch site-switch--bar" href={proUrl}>通常版で見る</a>
+  </div>
   <button class="nav-toggle" aria-label="メニューを開く" aria-expanded="false">
     <span></span><span></span><span></span>
   </button>
@@ -32,6 +42,7 @@ const navItems = [
         ))
       }
     </ul>
+    <a class="site-switch site-switch--menu" href={proUrl}>通常版で見る</a>
   </nav>
 </div>
 

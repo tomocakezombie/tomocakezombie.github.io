@@ -316,9 +316,6 @@ img {
 
     @include pixel-border($c-white, d(2), false);
 
-    // PC: ナビの右（ヘッダーの一番右）に置く
-    order: 3;
-
     // OFF = hollow diamond, ON = filled diamond
     &__icon::before {
       content: '◇';
@@ -340,10 +337,69 @@ img {
     &:focus-visible {
       transform: translate(d(1), d(1));
     }
+  }
+
+  // フォントの切り替えと通常版へのリンクをまとめる
+  .header-tools {
+    display: flex;
+    flex-direction: column;
+    gap: d(5);
+
+    // PC: ナビの右（ヘッダーの一番右）に置く
+    order: 3;
 
     @include sp {
       order: 0;
       margin-left: auto;
+    }
+  }
+
+  // 通常版へのリンク（同じ内容をシンプルなデザインで見られる）
+  .site-switch {
+    color: $c-white;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &--bar {
+      padding: d(2) d(6);
+      font-size: 1.2rem;
+      line-height: 1.4;
+      text-align: center;
+      background: $c-sky-deep;
+
+      @include pixel-border($c-white, d(2), false);
+
+      &:hover,
+      &:focus-visible {
+        color: $c-ink;
+        background: $c-yellow;
+        transform: translate(d(1), d(1));
+      }
+
+      @include sp {
+        display: none;
+      }
+    }
+
+    &--menu {
+      display: none;
+
+      @include sp {
+        display: block;
+        margin-top: d(4);
+        padding: d(8) d(8) d(4) d(12);
+        font-size: 1.6rem;
+        font-weight: bold;
+        text-shadow: d(1) d(1) 0 $c-sky-deep;
+        background-position: left top;
+
+        @include pixel-dots($c-white, d(2));
+
+        &:hover,
+        &:focus-visible {
+          color: $c-yellow;
+        }
+      }
     }
   }
 

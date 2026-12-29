@@ -1,5 +1,6 @@
 ---
 import { gameUrl } from '../lib/legacy-content';
+import BackToTop from '../components/BackToTop.astro';
 import ContactLink from '../components/ContactLink.astro';
 import { contactLinks, profile } from '../data/profile';
 
@@ -10,9 +11,11 @@ interface Props {
   gamePath?: string;
   /** メニューで「今いるページ」として示す項目 */
   current?: 'about' | 'projects' | 'achievements' | 'blog' | 'links';
+  /** 本文の幅。narrow は記事・作品のページ用で、読みやすい幅（720px）の列を画面の中央に置く */
+  width?: 'wide' | 'narrow';
 }
 
-const { title, description = profile.description, gamePath = Astro.url.pathname, current } = Astro.props;
+const { title, description = profile.description, gamePath = Astro.url.pathname, current, width = 'wide' } = Astro.props;
 const pageTitle = title ? `${title} - ${profile.name}` : profile.name;
 const gameVersionUrl = gameUrl(gamePath);
 
@@ -41,7 +44,8 @@ const navItems = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
   </head>
-  <body>
+  <!-- id="top" は「ページの先頭に戻る」ボタンの戻り先。押したあとにフォーカスを移すため tabindex="-1" を付ける -->
+  <body id="top" tabindex="-1">
     <a class="skip-link" href="#main">本文へ移動</a>
     <!--
       ヘッダー：左にサイト名、右上に外部リンクとゲーム版への切り替え、右下にページのメニュー。
@@ -75,7 +79,7 @@ const navItems = [
         </ul>
       </div>
     </header>
-    <main id="main" class="container">
+    <main id="main" class:list={['container', { 'container--narrow': width === 'narrow' }]}>
       <slot />
     </main>
     <footer class="site-footer">
@@ -93,6 +97,7 @@ const navItems = [
         </ul>
       </div>
     </footer>
+    <BackToTop />
   </body>
 </html>
 
@@ -153,6 +158,11 @@ const navItems = [
     outline-offset: 3px;
   }
 
+  /* 「先頭に戻る」でフォーカスを移したときに、ページ全体を枠で囲まない */
+  body:focus-visible {
+    outline: none;
+  }
+
   img,
   video {
     display: block;
@@ -173,6 +183,11 @@ const navItems = [
     max-width: 1120px;
     margin-inline: auto;
     padding-inline: var(--gutter);
+  }
+
+  /* 記事・作品のページ：本文の列（720px）ごと中央に置く。ヘッダーとフッターは広いまま */
+  .container--narrow {
+    max-width: calc(720px + var(--gutter) * 2);
   }
 
   .mono {
@@ -357,7 +372,8 @@ const navItems = [
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 16px 24px;
-    padding-block: 48px 64px;
+    /* 下は、右下に固定した「先頭に戻る」ボタン（48px）にリンクが隠れない高さにする */
+    padding-block: 48px 96px;
   }
 
   .site-footer p {

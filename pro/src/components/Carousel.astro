@@ -1,0 +1,293 @@
+---
+// 1つの枠の中で、スライドを切り替えて見せる部品（トップの作品、作品詳細のスクリーンショットで使う）。
+//
+// 使い方：中身に <li> を並べる（1つの <li> が1枚のスライド）。labels にスライドの数だけ名前を渡す。
+//
+// - HTML だけで動く：スライドは横に並んだリストで、スワイプや横スクロールで見られる（scroll-snap で1枚ずつ止まる）
+// - JS が動くとき：前へ・次へのボタンと、何枚目かを選ぶボタンを出す
+// - autoplay（ミリ秒）を渡すと、自動で次のスライドに切り替える。WCAG 2.2.2 に従い、次のようにする
+//   - 停止ボタンを付ける（止めたら、もう一度押すまで動かさない）
+//   - マウスを乗せている間・キーボードで中を操作している間・画面の外にある間・タブが隠れている間は止める
+//   - 「視差効果を減らす」（prefers-reduced-motion）の設定では、最初は止めておく（本人が再生ボタンを押せば動く）
+// - 構造は WAI-ARIA のカルーセルのパターンに合わせる（aria-roledescription）
+interface Props {
+  /** 読み上げ用の名前（例：注目の作品） */
+  label: string;
+  /** スライドごとの名前（何枚目かを選ぶボタンの読み上げに使う） */
+  labels: string[];
+  /** 自動で切り替える間隔（ミリ秒）。省略すると自動では切り替えない */
+  autoplay?: number;
+}
+
+const { label, labels, autoplay } = Astro.props;
+---
+
+<section class="carousel" aria-roledescription="カルーセル" aria-label={label} data-carousel data-autoplay={autoplay}>
+  <!-- aria-live は <ul> ではなく外側に付ける（JS が動くと <ul> の役割を外すため） -->
+  <div data-live aria-live={autoplay ? 'off' : 'polite'}>
+    <ul class="carousel__track" data-track>
+      <slot />
+    </ul>
+  </div>
+
+  {
+    labels.length > 1 && (
+      <div class="carousel__controls" data-controls hidden>
+        {autoplay && (
+          <button type="button" class="carousel__button" data-toggle aria-label="自動の切り替えを止める">
+            <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+            <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M8 5v14l11-7z" fill="currentColor" />
+            </svg>
+          </button>
+        )}
+        <button type="button" class="carousel__button" data-prev aria-label="前のスライド">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="carousel__dots">
+          {labels.map((name, index) => (
+            <button type="button" class="carousel__dot" data-dot={index} aria-label={`${index + 1}枚目：${name}`} />
+          ))}
+        </div>
+        <button type="button" class="carousel__button" data-next aria-label="次のスライド">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <p class="carousel__count meta" aria-hidden="true" data-count></p>
+      </div>
+    )
+  }
+</section>
+
+<script>
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
+    const track = root.querySelector<HTMLElement>('[data-track]');
+    const live = root.querySelector<HTMLElement>('[data-live]');
+    const controls = root.querySelector<HTMLElement>('[data-controls]');
+    if (!track || !controls) continue;
+
+    const slides = [...track.children] as HTMLElement[];
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+    const toggle = root.querySelector<HTMLButtonElement>('[data-toggle]');
+    const count = root.querySelector<HTMLElement>('[data-count]');
+    const interval = Number(root.dataset.autoplay) || 0;
+
+    // JS が動くときは、一覧ではなくカルーセルとして読ませる（<ul> の役割を外し、各 <li> をスライドにする）
+    track.setAttribute('role', 'none');
+    slides.forEach((slide, index) => {
+      slide.setAttribute('role', 'group');
+      slide.setAttribute('aria-roledescription', 'スライド');
+      slide.setAttribute('aria-label', `${index + 1} / ${slides.length}`);
+    });
+    controls.hidden = false;
+    root.dataset.enhanced = '';
+
+    let current = 0;
+    const render = () => {
+      dots.forEach((dot, index) => dot.setAttribute('aria-current', String(index === current)));
+      if (count) count.textContent = `${current + 1} / ${slides.length}`;
+    };
+    const indexFromScroll = () => Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
+    const goTo = (index: number) => {
+      current = (index + slides.length) % slides.length;
+      track.scrollTo({ left: current * track.clientWidth, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+      render();
+      schedule();
+    };
+
+    // スワイプや横スクロールで動かしたときも、表示中の番号を合わせる
+    let ticking = false;
+    track.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          const index = indexFromScroll();
+          if (index !== current) {
+            current = index;
+            render();
+            schedule();
+          }
+        });
+      },
+      { passive: true },
+    );
+
+    // 自動の切り替え
+    let stoppedByUser = false; // 停止ボタンで止めた
+    const pausedBy = new Set<string>(); // 一時的に止めている理由（hover / focus / offscreen / hidden）
+    let timer = 0;
+    const canPlay = () => interval > 0 && !stoppedByUser && pausedBy.size === 0;
+    // スライドが切り替わるたびに呼び、次の切り替えまでの時間を数え直す
+    function schedule() {
+      window.clearTimeout(timer);
+      if (canPlay()) timer = window.setTimeout(() => goTo(current + 1), interval);
+    }
+    const renderToggle = () => {
+      if (!toggle) return;
+      const playing = interval > 0 && !stoppedByUser;
+      toggle.dataset.playing = String(playing);
+      toggle.setAttribute('aria-label', playing ? '自動の切り替えを止める' : '自動の切り替えを始める');
+      live?.setAttribute('aria-live', playing ? 'off' : 'polite');
+    };
+    const pause = (reason: string) => {
+      pausedBy.add(reason);
+      schedule();
+    };
+    const resume = (reason: string) => {
+      pausedBy.delete(reason);
+      schedule();
+    };
+
+    if (interval > 0) {
+      if (reducedMotion.matches) stoppedByUser = true;
+      root.addEventListener('pointerenter', () => pause('hover'));
+      root.addEventListener('pointerleave', () => resume('hover'));
+      root.addEventListener('focusin', () => pause('focus'));
+      root.addEventListener('focusout', (event) => {
+        if (!root.contains(event.relatedTarget as Node | null)) resume('focus');
+      });
+      document.addEventListener('visibilitychange', () => (document.hidden ? pause('hidden') : resume('hidden')));
+      new IntersectionObserver(([entry]) => (entry.isIntersecting ? resume('offscreen') : pause('offscreen'))).observe(root);
+      toggle?.addEventListener('click', () => {
+        stoppedByUser = !stoppedByUser;
+        renderToggle();
+        schedule();
+      });
+      reducedMotion.addEventListener('change', () => {
+        if (reducedMotion.matches) stoppedByUser = true;
+        renderToggle();
+        schedule();
+      });
+      renderToggle();
+    }
+
+    root.querySelector('[data-prev]')?.addEventListener('click', () => goTo(current - 1));
+    root.querySelector('[data-next]')?.addEventListener('click', () => goTo(current + 1));
+    dots.forEach((dot, index) => dot.addEventListener('click', () => goTo(index)));
+
+    // 画面の幅が変わったら、表示中のスライドの位置に合わせ直す
+    new ResizeObserver(() => track.scrollTo({ left: current * track.clientWidth, behavior: 'auto' })).observe(track);
+
+    render();
+    schedule();
+  }
+</script>
+
+<style>
+  .carousel__track {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+
+  .carousel__track > :global(li) {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* JS が動くときは、ボタンで操作するのでスクロールバーを隠す（スワイプはそのまま使える） */
+  .carousel[data-enhanced] .carousel__track {
+    scrollbar-width: none;
+  }
+
+  .carousel[data-enhanced] .carousel__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .carousel__controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 16px;
+  }
+
+  .carousel__controls[hidden] {
+    display: none;
+  }
+
+  .carousel__button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--fg);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .carousel__button:hover {
+      border-color: var(--fg);
+    }
+  }
+
+  .carousel__button .icon-play,
+  .carousel__button[data-playing='false'] .icon-pause {
+    display: none;
+  }
+
+  .carousel__button[data-playing='false'] .icon-play {
+    display: block;
+  }
+
+  .carousel__dots {
+    display: flex;
+    margin-inline: 4px;
+  }
+
+  /* 押せる範囲は幅 28px・高さ 44px にし、見た目の点は小さくする */
+  .carousel__dot {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .carousel__dot::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--line);
+    transition: width 0.2s ease;
+  }
+
+  .carousel__dot[aria-current='true']::before {
+    width: 20px;
+    border-radius: 4px;
+    background: var(--fg);
+  }
+
+  .carousel__count {
+    margin: 0 0 0 auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .carousel__dot::before {
+      transition: none;
+    }
+  }
+</style>

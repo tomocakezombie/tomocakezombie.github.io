@@ -1,0 +1,24 @@
+---
+// 「ページの先頭に戻る」ボタンのアイコン（BackToTop.astro の中で使う）。
+//
+// 自作のアイコンに差し替えるときは、このファイルの <svg> を入れ替える。
+// - viewBox は正方形にする（例：0 0 24 24）。ボタンの中で 22px 角に表示される
+// - 色は fill="currentColor" / stroke="currentColor" にすると、ライト・ダークの両方でボタンの文字色に合う
+// - 飾りなので aria-hidden="true" のままにする（ボタンの名前は BackToTop.astro の aria-label で付けている）
+---
+
+<svg
+  viewBox="0 0 24 24"
+  width="22"
+  height="22"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path d="M12 19V5" />
+  <path d="M5.5 11.5 12 5l6.5 6.5" />
+</svg>

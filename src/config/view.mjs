@@ -32,6 +32,8 @@ export const app = {
     args.lang = 'ja';
     args.locale = 'ja_JP';
     args.og_image = 'img/global/og-large.png'; // 1200x630（X・Slack などのカード用）
+    // 同じ内容をシンプルなデザインで見せる通常版（pro/、Cloudflare Workers）
+    args.proSiteUrl = 'https://portfolio.tomocakezombie.workers.dev';
   },
   postInit(pageArgs) {
     app.args = pageArgs ?? {};

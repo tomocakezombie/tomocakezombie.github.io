@@ -6,7 +6,8 @@
     "twitterIdWithAtMark": "@kan1175423",
     "lang": "ja",
     "locale": "ja_JP",
-    "og_image": "img/global/og-large.png"
+    "og_image": "img/global/og-large.png",
+    "proSiteUrl": "https://portfolio.tomocakezombie.workers.dev"
   },
   "pages": {
     "top": {

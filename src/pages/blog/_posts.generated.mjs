@@ -5,9 +5,7 @@ export const generatedPosts = [
     "title": "セキュリティキャンプ応募課題晒し(2026, Cクラス)",
     "date": "2026-10-17",
     "tags": [
-      "securitycamp",
-      "md",
-      "脅威解析"
+      "セキュリティ"
     ],
     "description": "セキュリティキャンプの応募課題を晒します．",
     "intro": [
@@ -1621,9 +1619,7 @@ export const generatedPosts = [
     "title": "ポートフォリオ作りました",
     "date": "2026-10-13",
     "tags": [
-      "サイト制作",
-      "Astro",
-      "ポートフォリオ"
+      "Web"
     ],
     "description": "このサイト作成にまつわる話です．",
     "site": {
@@ -1728,8 +1724,7 @@ export const generatedPosts = [
     "date": "2026-11-09",
     "tags": [
       "セキュリティ",
-      "PHP",
-      "個人開発"
+      "Web"
     ],
     "description": "学内向けに自作した掲示板が受けた攻撃と，その都度導入した防御機構の記録です．",
     "site": {
@@ -2410,7 +2405,8 @@ export const generatedPosts = [
     "title": "過去に遊んだことのあるゲーム集",
     "date": "2026-10-31",
     "tags": [
-      "game"
+      "ゲーム",
+      "雑記"
     ],
     "description": "いままで遊んだことのあるゲームを記憶の範囲で紹介します",
     "site": {

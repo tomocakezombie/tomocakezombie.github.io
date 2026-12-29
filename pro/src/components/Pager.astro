@@ -1,0 +1,96 @@
+---
+// 前後のページへのリンク（ブログ記事・作品のページの一番下）
+//   - 1件ずつ上に線を引き、間は余白で分ける（作品の概要の項目と同じ区切り方）
+//   - 広い画面では「前」を左、「次」を右に並べ、狭い画面では縦に積む
+interface Item {
+  href: string;
+  title: string;
+}
+
+interface Props {
+  /** 読み上げ用の名前（例：前後の記事） */
+  label: string;
+  /** 「前の◯◯」「次の◯◯」の◯◯ */
+  noun: string;
+  prev?: Item | undefined;
+  next?: Item | undefined;
+  class?: string;
+}
+
+const { label, noun, prev, next, class: className } = Astro.props;
+---
+
+<nav class:list={['pager', className]} aria-label={label}>
+  {
+    prev ? (
+      <a class="pager__link" href={prev.href} rel="prev">
+        <span class="pager__dir meta">← 前の{noun}</span>
+        <span class="pager__title">{prev.title}</span>
+      </a>
+    ) : (
+      <span class="pager__empty" />
+    )
+  }
+  {
+    next && (
+      <a class="pager__link pager__link--next" href={next.href} rel="next">
+        <span class="pager__dir meta">次の{noun} →</span>
+        <span class="pager__title">{next.title}</span>
+      </a>
+    )
+  }
+</nav>
+
+<style>
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 32px;
+    font-size: 15px;
+  }
+
+  .pager__link {
+    display: block;
+    padding-top: 16px;
+    border-top: 1px solid var(--fg);
+    text-decoration: none;
+  }
+
+  .pager__link--next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .pager__dir {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .pager__title {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.25em;
+  }
+
+  .pager__link:hover .pager__title,
+  .pager__link:focus-visible .pager__title {
+    text-decoration-color: currentColor;
+  }
+
+  /* 狭い画面では縦に積み、どちらも左揃えにする */
+  @media (max-width: 560px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+
+    .pager__empty {
+      display: none;
+    }
+
+    .pager__link--next {
+      grid-column: auto;
+      text-align: left;
+    }
+  }
+</style>
