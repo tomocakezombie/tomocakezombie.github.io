@@ -2,6 +2,7 @@
 import type { GetStaticPaths } from 'astro';
 import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Carousel from '../../components/Carousel.astro';
 import DemoVideo from '../../components/DemoVideo.astro';
 import Description from '../../components/Description.astro';
 import FactPanel, { type Fact } from '../../components/FactPanel.astro';
@@ -54,7 +55,7 @@ const facts: Fact[] = [
 
   {
     project.videoUrl ? (
-      <DemoVideo title={project.title} videoUrl={project.videoUrl} poster={project.thumbnail} posterAlt={project.thumbnailAlt} />
+      <DemoVideo title={project.title} videoUrl={project.videoUrl} poster={project.thumbnail} />
     ) : (
       project.thumbnail && (
         <Image class="still" src={project.thumbnail} alt={project.thumbnailAlt} sizes="(min-width: 1120px) 1056px, 100vw" loading="eager" />
@@ -71,23 +72,24 @@ const facts: Fact[] = [
     project.screenshots.length > 0 && (
       <section class="section" aria-labelledby="shots-title">
         <h2 id="shots-title" class="section-title">スクリーンショット</h2>
-        <ul class="shots">
-          {project.screenshots.map((shot) => (
+        <Carousel label={`${project.title} のスクリーンショット`} labels={project.screenshots.map((shot, index) => shot.caption || shot.alt || `${index + 1}枚目`)}>
+          {project.screenshots.map((shot, index) => (
             <li>
-              <figure>
-                <a href={shot.image.src}>
+              <figure class="shot">
+                <a class="shot__frame" href={shot.image.src} aria-label={`${shot.alt}（大きい画像を開く）`}>
                   <Image
                     src={shot.image}
                     alt={shot.alt}
-                    widths={[480, 960].filter((width) => width <= shot.image.width)}
-                    sizes="(min-width: 1120px) 520px, (min-width: 720px) 45vw, 100vw"
+                    widths={[640, 1056, 1600].filter((width) => width <= shot.image.width)}
+                    sizes="(min-width: 1120px) 1056px, 100vw"
+                    loading={index === 0 ? 'eager' : 'lazy'}
                   />
                 </a>
-                {shot.caption && <figcaption class="muted">{shot.caption}</figcaption>}
+                {shot.caption && <figcaption class="meta">{shot.caption}</figcaption>}
               </figure>
             </li>
           ))}
-        </ul>
+        </Carousel>
       </section>
     )
   }
@@ -148,27 +150,26 @@ const facts: Fact[] = [
     border: 1px solid var(--line);
   }
 
-  .shots {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-    gap: 40px 32px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .shots figure {
+  /* スクリーンショット（1枚のスライド）。縦横比の違う画像でも枠の高さが変わらないよう、16:10 の枠に収める */
+  .shot {
     margin: 0;
   }
 
-  .shots img {
-    width: 100%;
+  .shot__frame {
+    display: block;
+    aspect-ratio: 16 / 10;
+    background: color-mix(in srgb, var(--fg) 4%, var(--bg));
     border: 1px solid var(--line);
   }
 
-  .shots figcaption {
-    margin-top: 8px;
-    font-size: 13px;
+  .shot__frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .shot figcaption {
+    margin-top: 12px;
   }
 
   .pager {

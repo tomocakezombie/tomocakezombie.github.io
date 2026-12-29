@@ -61,7 +61,8 @@ npm run deploy     # 手元から Cloudflare にデプロイ（普段は使わ�
 - JS が必要な機能は Progressive Enhancement で作ります。HTML だけで使える形を先に作り、JS はそれを便利にするだけにします。
   - 作品の絞り込み（`src/components/ProjectBrowser.astro`）：分類ごとのページをビルド時に作り、ボタンはそこへのリンクにする。JS が動けば、再読み込みせずにその場で切り替える。
   - ブログのタグの絞り込み（`src/components/BlogBrowser.astro`）：作品と同じ仕組み。絞り込みの動きは `src/scripts/link-filter.ts` で共用している。ゲーム版の形の URL（`/blog/?tag=タグ`）で来た場合も、JS が動けばタグのページの URL に置き換える。
-  - デモ動画（`src/components/DemoVideo.astro`）：再生ボタンを押すまで動画を読み込まない。JS がなければ、ボタンは動画ファイルへのリンクになる。
+  - デモ動画（`src/components/DemoVideo.astro`）：作品のページを開くと、音なし・繰り返しで自動再生する（`autoplay muted loop playsinline`）。代わりに転送量は増える（重い作品で 800KB 程度）。読み込むまでは WebP のポスター画像を出すので、レイアウトはずれない。「視差効果を減らす」の設定では止めておき、本人が再生ボタンで動かせる。
+  - カルーセル（`src/components/Carousel.astro`）：トップの注目の作品（6秒ごとに切り替え）と、作品のページのスクリーンショット（自動では切り替えない）。中身は横にスクロールできる `<ul>` なので、JS がなくてもスワイプやスクロールで全部見られる。JS が動けば、前へ・次へ・何枚目かのボタンと、自動の切り替えの停止ボタンを出す。自動の切り替えは、マウスを重ねている間・フォーカスがある間・画面の外にある間・タブが裏にある間は止まる。「視差効果を減らす」の設定では、最初は止めておく。
   - コードのコピーボタン（`src/components/CodeBlock.astro`）：JS が動いたときだけ表示する。コードの色付けはビルド時に行う。
   - ページの先頭に戻るボタン（`src/components/BackToTop.astro`）：中身は `<a href="#top">` のリンクなので、JS がなくても動く（そのときは常に表示）。JS が動けば、1画面ぶんスクロールするまで隠し、押すとなめらかにスクロールしてフォーカスも先頭に移す。「視差効果を減らす」の設定では一瞬で移動する。
   - コメント欄（`src/components/Comments.astro`、giscus）：画面に近づいてから外部のスクリプトを読み込む。ゲーム版と同じ設定（`data-mapping="pathname"`）なので、同じ記事には両サイトで同じコメントが出る。JS がなければ GitHub Discussions へのリンクを出す。

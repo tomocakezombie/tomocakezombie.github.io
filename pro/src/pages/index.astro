@@ -1,12 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ProjectCard from '../components/ProjectCard.astro';
+import { Image } from 'astro:assets';
+import Carousel from '../components/Carousel.astro';
 import PostList from '../components/PostList.astro';
 import ContactLink from '../components/ContactLink.astro';
 import { contactLinks, profile } from '../data/profile';
 import { TOP_PICKS } from '../data/projects-meta';
 import { highlights, posts } from '../lib/legacy-content';
-import { projects } from '../lib/projects';
+import { projectMetaLine, projects } from '../lib/projects';
 
 const picks = TOP_PICKS.flatMap((slug) => projects.filter((project) => project.slug === slug));
 const latestPosts = posts.slice(0, 3);
@@ -56,20 +57,34 @@ const latestPosts = posts.slice(0, 3);
       <h2 id="works-title" class="section-title">作品</h2>
       <a href="/projects/">すべての作品（{projects.length}）→</a>
     </div>
-    <ul class="works">
+    <Carousel label="注目の作品" labels={picks.map((project) => project.title)} autoplay={6000}>
       {
         picks.map((project) => (
           <li>
-            <ProjectCard
-              project={project}
-              headingLevel="h3"
-              large
-              sizes="(min-width: 1120px) 520px, (min-width: 940px) 45vw, 100vw"
-            />
+            <a class="work" href={`/projects/${project.slug}/`}>
+              {project.thumbnail ? (
+                <Image
+                  class="work__image"
+                  src={project.thumbnail}
+                  alt=""
+                  widths={[480, 640, 960].filter((width) => width <= project.thumbnail!.width)}
+                  sizes="(min-width: 1120px) 620px, (min-width: 860px) 58vw, 100vw"
+                  loading="eager"
+                />
+              ) : (
+                <div class="work__image" />
+              )}
+              <div class="work__body">
+                <p class="work__meta meta">{projectMetaLine(project)}</p>
+                <h3 class="work__title">{project.title}</h3>
+                <p class="work__summary muted">{project.summary}</p>
+                <span class="work__more">詳しく見る →</span>
+              </div>
+            </a>
           </li>
         ))
       }
-    </ul>
+    </Carousel>
   </section>
 
   <section class="section-rule" aria-labelledby="blog-title">
@@ -169,12 +184,62 @@ const latestPosts = posts.slice(0, 3);
     font-size: 14px;
   }
 
-  .works {
+  /* 注目の作品（1枚のスライド）。広い画面では左に画像、右に説明を並べる */
+  .work {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
-    gap: 56px 40px;
+    gap: 20px;
+    height: 100%;
+    text-decoration: none;
+  }
+
+  @media (min-width: 860px) {
+    .work {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 48px;
+      align-items: center;
+    }
+  }
+
+  .work__image {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+
+  .work__body > * {
     margin: 0;
-    padding: 0;
-    list-style: none;
+  }
+
+  .work__title {
+    margin-top: 8px;
+    font-size: clamp(22px, 3vw, 28px);
+    line-height: 1.4;
+  }
+
+  .work__summary {
+    margin-top: 12px;
+    font-size: 15px;
+  }
+
+  .work__more {
+    display: inline-block;
+    margin-top: 20px;
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (hover: hover) {
+    /* 全体のリンクのホバー（薄くする）ではなく、「詳しく見る」の線だけを変える */
+    .work:hover {
+      opacity: 1;
+    }
+
+    .work:hover .work__more {
+      text-decoration-thickness: 2px;
+    }
   }
 </style>
