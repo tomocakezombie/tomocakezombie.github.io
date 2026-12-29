@@ -1,5 +1,6 @@
 ---
 import { gameUrl } from '../lib/legacy-content';
+import BackToTop from '../components/BackToTop.astro';
 import ContactLink from '../components/ContactLink.astro';
 import { contactLinks, profile } from '../data/profile';
 
@@ -41,7 +42,8 @@ const navItems = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
   </head>
-  <body>
+  <!-- id="top" は「ページの先頭に戻る」ボタンの戻り先。押したあとにフォーカスを移すため tabindex="-1" を付ける -->
+  <body id="top" tabindex="-1">
     <a class="skip-link" href="#main">本文へ移動</a>
     <!--
       ヘッダー：左にサイト名、右上に外部リンクとゲーム版への切り替え、右下にページのメニュー。
@@ -93,6 +95,7 @@ const navItems = [
         </ul>
       </div>
     </footer>
+    <BackToTop />
   </body>
 </html>
 
@@ -151,6 +154,11 @@ const navItems = [
   :focus-visible {
     outline: 2px solid var(--fg);
     outline-offset: 3px;
+  }
+
+  /* 「先頭に戻る」でフォーカスを移したときに、ページ全体を枠で囲まない */
+  body:focus-visible {
+    outline: none;
   }
 
   img,
@@ -357,7 +365,8 @@ const navItems = [
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 16px 24px;
-    padding-block: 48px 64px;
+    /* 下は、右下に固定した「先頭に戻る」ボタン（48px）にリンクが隠れない高さにする */
+    padding-block: 48px 96px;
   }
 
   .site-footer p {

@@ -63,6 +63,7 @@ npm run deploy     # 手元から Cloudflare にデプロイ（普段は使わ�
   - ブログのタグの絞り込み（`src/components/BlogBrowser.astro`）：作品と同じ仕組み。絞り込みの動きは `src/scripts/link-filter.ts` で共用している。ゲーム版の形の URL（`/blog/?tag=タグ`）で来た場合も、JS が動けばタグのページの URL に置き換える。
   - デモ動画（`src/components/DemoVideo.astro`）：再生ボタンを押すまで動画を読み込まない。JS がなければ、ボタンは動画ファイルへのリンクになる。
   - コードのコピーボタン（`src/components/CodeBlock.astro`）：JS が動いたときだけ表示する。コードの色付けはビルド時に行う。
+  - ページの先頭に戻るボタン（`src/components/BackToTop.astro`）：中身は `<a href="#top">` のリンクなので、JS がなくても動く（そのときは常に表示）。JS が動けば、1画面ぶんスクロールするまで隠し、押すとなめらかにスクロールしてフォーカスも先頭に移す。「視差効果を減らす」の設定では一瞬で移動する。
   - コメント欄（`src/components/Comments.astro`、giscus）：画面に近づいてから外部のスクリプトを読み込む。ゲーム版と同じ設定（`data-mapping="pathname"`）なので、同じ記事には両サイトで同じコメントが出る。JS がなければ GitHub Discussions へのリンクを出す。
 - 画像は `astro:assets` でビルド時に WebP に変換し、画面幅に合わせた複数のサイズを出力します。画像・動画は `/_astro/` にハッシュ付きの名前で出力されるので、1年のキャッシュ（immutable）が効きます。
 - すべてのページが静的なうちは、リクエストが Worker のコードを通らないので、Workers の無料枠（1日あたりのリクエスト数）を消費しません。
@@ -104,6 +105,7 @@ npm run deploy     # 手元から Cloudflare にデプロイ（普段は使わ�
   - 01 / 02 のような飾りの番号
   - 情報を枠や縦線で囲むこと（余白で区切る）
   - 13px より小さい文字
+- 先頭に戻るボタンのアイコンは `src/components/BackToTopIcon.astro` にあります。自作のアイコンに差し替えるときは、このファイルの `<svg>` だけを入れ替えます（正方形の viewBox、色は `currentColor`）。
 - 幅 390px（スマホ）で横にはみ出さないことと、JS を無効にしても読めることを確認します。
 
 ## 開発中の注意
