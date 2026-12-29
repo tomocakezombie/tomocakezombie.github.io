@@ -3,6 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Carousel from '../../components/Carousel.astro';
+import Pager from '../../components/Pager.astro';
 import DemoVideo from '../../components/DemoVideo.astro';
 import Description from '../../components/Description.astro';
 import FactPanel, { type Fact } from '../../components/FactPanel.astro';
@@ -103,26 +104,13 @@ const facts: Fact[] = [
     )
   }
 
-  <nav class="pager section" aria-label="前後の作品">
-    {
-      previous ? (
-        <a href={`/projects/${previous.slug}/`} rel="prev">
-          <span class="meta">← 前の作品</span>
-          {previous.title}
-        </a>
-      ) : (
-        <span />
-      )
-    }
-    {
-      next && (
-        <a class="pager__next" href={`/projects/${next.slug}/`} rel="next">
-          <span class="meta">次の作品 →</span>
-          {next.title}
-        </a>
-      )
-    }
-  </nav>
+  <Pager
+    class="section"
+    label="前後の作品"
+    noun="作品"
+    prev={previous && { href: `/projects/${previous.slug}/`, title: previous.title }}
+    next={next && { href: `/projects/${next.slug}/`, title: next.title }}
+  />
 </BaseLayout>
 
 <style>
@@ -170,27 +158,5 @@ const facts: Fact[] = [
 
   .shot figcaption {
     margin-top: 12px;
-  }
-
-  .pager {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 24px;
-    font-size: 15px;
-  }
-
-  .pager a {
-    text-decoration: none;
-  }
-
-  .pager span {
-    display: block;
-    font-size: 13px;
-  }
-
-  .pager__next {
-    margin-left: auto;
-    text-align: right;
   }
 </style>

@@ -5,6 +5,7 @@ import BlogBlocks from '../../../components/BlogBlocks.astro';
 import Comments from '../../../components/Comments.astro';
 import FactPanel, { type Fact } from '../../../components/FactPanel.astro';
 import Inline from '../../../components/Inline.astro';
+import Pager from '../../../components/Pager.astro';
 import { posts, type Post } from '../../../lib/legacy-content';
 import { tagHref } from '../../../lib/blog';
 
@@ -96,26 +97,13 @@ const siteFacts: Fact[] = site
 
       <Comments />
 
-      <nav class="pager" aria-label="前後の記事">
-        {
-          older ? (
-            <a href={older.url} rel="prev">
-              <span class="meta">← 前の記事</span>
-              {older.title}
-            </a>
-          ) : (
-            <span />
-          )
-        }
-        {
-          newer && (
-            <a class="pager__next" href={newer.url} rel="next">
-              <span class="meta">次の記事 →</span>
-              {newer.title}
-            </a>
-          )
-        }
-      </nav>
+      <Pager
+        class="section"
+        label="前後の記事"
+        noun="記事"
+        prev={older && { href: older.url, title: older.title }}
+        next={newer && { href: newer.url, title: newer.title }}
+      />
     </div>
   </article>
 </BaseLayout>
@@ -240,28 +228,5 @@ const siteFacts: Fact[] = site
 
   .prose :global(li + li) {
     margin-top: 4px;
-  }
-
-  .pager {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 24px;
-    margin-top: var(--section-gap);
-    font-size: 15px;
-  }
-
-  .pager a {
-    text-decoration: none;
-  }
-
-  .pager span {
-    display: block;
-    font-size: 13px;
-  }
-
-  .pager__next {
-    margin-left: auto;
-    text-align: right;
   }
 </style>
