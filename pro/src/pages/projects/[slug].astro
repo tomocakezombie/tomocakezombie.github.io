@@ -40,7 +40,7 @@ const facts: Fact[] = [
 ];
 ---
 
-<BaseLayout title={project.title} description={project.summary} current="projects">
+<BaseLayout title={project.title} description={project.summary} current="projects" width="narrow">
   <nav class="breadcrumb muted" aria-label="パンくずリスト">
     <ol>
       <li><a href="/projects/">作品</a></li>
@@ -58,7 +58,7 @@ const facts: Fact[] = [
       <DemoVideo title={project.title} videoUrl={project.videoUrl} poster={project.thumbnail} />
     ) : (
       project.thumbnail && (
-        <Image class="still" src={project.thumbnail} alt={project.thumbnailAlt} sizes="(min-width: 1120px) 1056px, 100vw" loading="eager" />
+        <Image class="still" src={project.thumbnail} alt={project.thumbnailAlt} sizes="(min-width: 784px) 720px, 100vw" loading="eager" />
       )
     )
   }
@@ -80,8 +80,8 @@ const facts: Fact[] = [
                   <Image
                     src={shot.image}
                     alt={shot.alt}
-                    widths={[640, 1056, 1600].filter((width) => width <= shot.image.width)}
-                    sizes="(min-width: 1120px) 1056px, 100vw"
+                    widths={[640, 960, 1440].filter((width) => width <= shot.image.width)}
+                    sizes="(min-width: 784px) 720px, 100vw"
                     loading={index === 0 ? 'eager' : 'lazy'}
                   />
                 </a>

@@ -33,7 +33,7 @@ const siteFacts: Fact[] = site
   : [];
 ---
 
-<BaseLayout title={post.title} description={post.description || `${post.title} - tomocakezombie のブログ記事です。`} current="blog">
+<BaseLayout title={post.title} description={post.description || `${post.title} - tomocakezombie のブログ記事です。`} current="blog" width="narrow">
   <article>
     <nav class="breadcrumb muted" aria-label="パンくずリスト">
       <ol>
@@ -157,9 +157,8 @@ const siteFacts: Fact[] = site
     text-decoration: none;
   }
 
-  /* 本文は読みやすい幅に収める */
+  /* 本文の幅は BaseLayout の width="narrow" で決める */
   .post-layout {
-    max-width: 720px;
     margin-top: 56px;
   }
 
