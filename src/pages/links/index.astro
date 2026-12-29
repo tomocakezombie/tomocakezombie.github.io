@@ -20,6 +20,19 @@ app.setPageConfig({
     <p class="lead">GitHub や所属サークル，学内サイトなど，わたしに関係するリンクをまとめています．</p>
 
     <section class="link-card pixel-window">
+      <h3 class="link-card__title">このポートフォリオ</h3>
+      <ul class="link-card__list">
+        <li>
+          <LinkItem
+            href={args.proSiteUrl + '/'}
+            label="サイト"
+            title="通常版（同じ内容をシンプルなデザインで見られます）"
+          />
+        </li>
+      </ul>
+    </section>
+
+    <section class="link-card pixel-window">
       <h3 class="link-card__title">開発・外部サービス</h3>
       <ul class="link-card__list">
         <li>

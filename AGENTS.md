@@ -82,6 +82,8 @@
   | 外部リンク | `src/pages/links/index.astro` | `pro/src/data/links.ts` |
   | 連絡先 | `src/pages/index.astro` | `pro/src/data/profile.ts` |
 
+  ただし、外部リンクの「このポートフォリオ」だけは、両サイトでお互いを指す（ゲーム版には通常版を、通常版にはゲーム版を載せる）。
+
 - `src/pages/about/` と `src/pages/links/` は通常版の監視パスに入っていない。ゲーム版だけを変えた場合は、通常版は自動でビルドされない。通常版の `pro/src/data/` も直せば、そちらの変更でビルドされる。
 
 ### 通常版が新しくゲーム版のファイルを読むようにしたとき

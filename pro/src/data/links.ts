@@ -1,6 +1,9 @@
 // 外部リンクページの内容
 // ゲーム版では src/pages/links/index.astro に直接書かれているので、ここに写している（段階1の一時的な重複）。
 // ゲーム版のリンク集を書き換えたら、ここも合わせて直す。段階2で共通のデータへ移す。
+// ただし「このポートフォリオ」の項目だけは、両サイトでお互いを指す（ゲーム版は通常版へ、通常版はゲーム版へ）。
+
+import { GAME_SITE } from '../lib/legacy-content';
 
 export interface LinkEntry {
   title: string;
@@ -14,6 +17,10 @@ export interface LinkEntry {
 export const linksLead = 'GitHub や所属サークル，学内サイトなど，わたしに関係するリンクをまとめています．';
 
 export const linkGroups: { title: string; links: LinkEntry[] }[] = [
+  {
+    title: 'このポートフォリオ',
+    links: [{ title: 'ゲーム版（同じ内容を RPG 風のデザインで見られます）', href: `${GAME_SITE}/`, label: 'サイト' }],
+  },
   {
     title: '開発・外部サービス',
     links: [
